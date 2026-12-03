@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>ระบบจำลองการสอบ เรื่อง ห้องปฏิบัติการวิทยาศาสตร์และเครื่องมือในห้องปฏิบัติการ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (รองรับ iPad และคอมพิวเตอร์ สะอาดตา อ่านง่าย)
+       ========================================================================== */
+    :root {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #edf2f7;
+      --bg-hover: #e6f0fa;
+      --text-primary: #1a202c;
+      --text-secondary: #4a5568;
+      --text-muted: #718096;
+      --accent: #0f4c81;
+      --accent-hover: #0a365c;
+      --accent-soft: #ebf4ff;
+      --border: #cbd5e0;
+      --border-light: #e2e8f0;
+      --flag-color: #b45309;
+      --flag-bg: #fef3c7;
+      --flag-border: #f59e0b;
+      --correct-bg: #ecfdf5;
+      --correct-border: #10b981;
+      --correct-text: #065f46;
+      --wrong-bg: #fef2f2;
+      --wrong-border: #ef4444;
+      --wrong-text: #991b1b;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-body: "Sarabun", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-heading: "Prompt", "Sarabun", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: 17.5px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .btn, .q-badge, .set-pill, .nav-num-btn, .score-big-number {
+      font-family: var(--font-heading);
+    }
+
+    /* ==========================================================================
+       2. TOP BAR (แถบส่วนหัวระบบสอบ ไม่มีการจับเวลา)
+       ========================================================================== */
+    .cbt-header {
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cbt-header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .exam-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .exam-brand-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.35;
+    }
+
+    .exam-brand-sub {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .cbt-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       3. BUTTONS (ปุ่มกดขนาดใหญ่เหมาะกับหน้าจอสัมผัส iPad และเมาส์)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      min-height: 50px;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-submit {
+      background-color: #15803d;
+      color: #ffffff;
+    }
+
+    .btn-submit:hover {
+      background-color: #166534;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-flag {
+      background-color: #ffffff;
+      color: var(--text-secondary);
+      border-color: var(--border);
+      min-height: 44px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+    }
+
+    .btn-flag.flagged {
+      background-color: var(--flag-bg);
+      color: var(--flag-color);
+      border-color: var(--flag-border);
+    }
+
+    .btn-filter {
+      min-height: 42px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      background-color: #ffffff;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-filter.active {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       4. LOBBY SCREEN (หน้าเริ่มต้นเลือกชุดข้อสอบ)
+       ========================================================================== */
+    .lobby-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 80px 20px;
+    }
+
+    .lobby-card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 640px) {
+      .lobby-card {
+        padding: 24px 18px;
+      }
+    }
+
+    .lobby-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 10px 0;
+      line-height: 1.45;
+    }
+
+    .lobby-desc {
+      color: var(--text-secondary);
+      margin: 0 0 26px 0;
+      font-size: 1rem;
+    }
+
+    .rules-box {
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .rules-box h2 {
+      margin: 0 0 10px 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .rules-box ul {
+      margin: 0;
+      padding-left: 22px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+
+    .rules-box li {
+      margin-bottom: 6px;
+    }
+
+    .set-select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .set-select-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .set-option-card {
+      text-align: left;
+      padding: 22px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-light);
+      background-color: #ffffff;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .set-option-card:hover {
+      border-color: #90cdf4;
+      background-color: #f8fbff;
+    }
+
+    .set-option-card.selected {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .set-pill {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background-color: #ffffff;
+      color: var(--accent);
+      border: 1px solid #bee3f8;
+    }
+
+    .set-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .set-detail {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       5. EXAM WORKSPACE (หน้าจอทำข้อสอบจริง พร้อมแถบนำทาง 1-25)
+       ========================================================================== */
+    .exam-workspace {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 80px 20px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .exam-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .question-stage {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 32px 34px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 600px) {
+      .question-stage {
+        padding: 24px 18px;
+      }
+    }
+
+    .q-stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .q-badge {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+
+    .q-prompt-text {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0 0 26px 0;
+      line-height: 1.85;
+    }
+
+    .choices-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 18px 20px;
+      min-height: 60px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.8;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-hover);
+    }
+
+    .choice-btn.selected {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .choice-letter {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .choice-btn.selected .choice-letter {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .stage-nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-top: 32px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    /* แผงนำทางหมายเลขข้อ 1-25 */
+    .navigator-panel {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      position: sticky;
+      top: 90px;
+    }
+
+    .nav-panel-title {
+      margin: 0 0 14px 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .nav-num-btn {
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background-color: #ffffff;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.14s ease;
+    }
+
+    .nav-num-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .nav-num-btn.answered {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .nav-num-btn.current {
+      outline: 3px solid #90cdf4;
+      outline-offset: 1px;
+    }
+
+    .nav-num-btn.flagged::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--flag-border);
+    }
+
+    .nav-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      margin-bottom: 18px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .legend-dot.answered {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .legend-dot.flagged {
+      background-color: var(--flag-bg);
+      border-color: var(--flag-border);
+    }
+
+    /* ==========================================================================
+       6. RESULT SCREEN (หน้าสรุปคะแนน ตัวกรอง และเฉลยละเอียดครบ 25 ข้อ)
+       ========================================================================== */
+    .result-container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 32px 20px 80px 20px;
+    }
+
+    .score-summary-card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-md);
+      border: 2px solid var(--accent);
+      margin-bottom: 28px;
+    }
+
+    .score-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .score-big-number {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.25;
+      margin: 4px 0;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-family: var(--font-heading);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .review-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .review-card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+    }
+
+    .review-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .review-status {
+      font-family: var(--font-heading);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .review-status.correct {
+      background-color: var(--correct-bg);
+      color: var(--correct-text);
+    }
+
+    .review-status.wrong {
+      background-color: var(--wrong-bg);
+      color: var(--wrong-text);
+    }
+
+    .review-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .rev-opt {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-light);
+      font-size: 0.96rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .rev-opt.correct-ans {
+      background-color: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+      font-weight: 600;
+    }
+
+    .rev-opt.user-wrong {
+      background-color: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+    }
+
+    .rev-explanation {
+      background-color: #f8fafc;
+      border-left: 4px solid var(--accent);
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      margin-top: 14px;
+    }
+
+    /* ==========================================================================
+       7. MODAL ยืนยันส่งข้อสอบ
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #ffffff;
+      max-width: 480px;
+      width: 100%;
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      margin: 0 0 12px 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-text {
+      margin: 0 0 24px 0;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      line-height: 1.75;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- แถบส่วนหัวระบบ (ไม่มีการจับเวลา) -->
+  <header class="cbt-header">
+    <div class="cbt-header-inner">
+      <div class="exam-brand">
+        <h1 class="exam-brand-title">ระบบจำลองการสอบ เรื่อง ห้องปฏิบัติการวิทยาศาสตร์และเครื่องมือในห้องปฏิบัติการ</h1>
+        <p class="exam-brand-sub" id="headerSubText">เลือกชุดข้อสอบที่ต้องการเข้าทดสอบ (จำนวน 3 ชุด ชุดละ 25 ข้อ)</p>
+      </div>
+
+      <div class="cbt-status-bar hidden" id="activeExamBar">
+        <div class="progress-pill" id="topProgressPill">
+          ตอบแล้ว 0 / 25 ข้อ
+        </div>
+        <button type="button" class="btn btn-submit" id="topSubmitBtn">
+          ส่งข้อสอบ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. หน้าเริ่มต้นเลือกชุดข้อสอบ -->
+  <main id="lobbyView" class="lobby-container">
+    <div class="lobby-card">
+      <h2 class="lobby-title">แบบทดสอบจำลอง เรื่อง ห้องปฏิบัติการวิทยาศาสตร์และเครื่องมือในห้องปฏิบัติการ</h2>
+      <p class="lobby-desc">แบบทดสอบปรนัย 4 ตัวเลือก จำนวน 3 ชุด ชุดละ 25 ข้อ (รวมทั้งหมด 75 ข้อไม่ซ้ำกัน)</p>
+
+      <div class="rules-box">
+        <h2>โครงสร้างและกติกาการทำแบบทดสอบ</h2>
+        <ul>
+          <li>ข้อสอบทั้ง 3 ชุดครอบคลุมเนื้อหาและเรียงลำดับหัวข้อทั้ง 25 ข้อเหมือนกันทุกประการ โดยเน้นเครื่องมือและอุปกรณ์ในห้องปฏิบัติการ 20 ข้อแรก และอุปกรณ์ ความปลอดภัย และกล้องจุลทรรศน์ 5 ข้อหลัง</li>
+          <li>ทำข้อสอบได้อย่างอิสระโดย<strong>ไม่มีการจับเวลา</strong> สามารถกดปักธงทบทวนและเลื่อนดูหมายเลขข้อ 1–25 ได้ตลอดเวลา</li>
+          <li>ระหว่างทำข้อสอบจะไม่มีการเฉลยคำตอบ ระบบจะตรวจคะแนนและแสดงเฉลยละเอียดครบทั้ง 25 ข้อหลังจากกดส่งข้อสอบเรียบร้อยแล้ว</li>
+        </ul>
+      </div>
+
+      <p style="font-weight: 700; margin: 0 0 14px 0; color: var(--text-primary);">เลือกชุดข้อสอบที่ต้องการทำ:</p>
+      <div class="set-select-grid" id="setSelectGrid"></div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-primary" id="startExamBtn" style="min-width: 220px; font-size: 1.02rem;">
+          เริ่มทำข้อสอบ
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. หน้าจอทำข้อสอบจริง -->
+  <main id="examView" class="exam-workspace hidden">
+    <section class="question-stage" aria-label="พื้นที่แสดงคำถาม">
+      <div class="q-stage-header">
+        <span class="q-badge" id="currentQBadge">ชุดที่ 1 • ข้อที่ 1 / 25</span>
+        <button type="button" class="btn btn-flag" id="flagBtn">
+          ปักธงทบทวน
+        </button>
+      </div>
+
+      <p class="q-prompt-text" id="questionPrompt"></p>
+
+      <div class="choices-container" id="choicesContainer"></div>
+
+      <div class="stage-nav-footer">
+        <button type="button" class="btn btn-secondary" id="prevQBtn">
+          ← ข้อก่อนหน้า
+        </button>
+        <button type="button" class="btn btn-primary" id="nextQBtn">
+          ข้อถัดไป →
+        </button>
+      </div>
+    </section>
+
+    <!-- แถบนำทางหมายเลขข้อ 1-25 -->
+    <aside class="navigator-panel" aria-label="แถบนำทางหมายเลขข้อ">
+      <h3 class="nav-panel-title">แผนผังข้อสอบ (ข้อ 1–25)</h3>
+      <div class="nav-grid" id="navGrid"></div>
+
+      <div class="nav-legend">
+        <div class="legend-row">
+          <span class="legend-dot answered"></span>
+          <span id="legendAnsweredText">ตอบแล้ว (0 ข้อ)</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot"></span>
+          <span id="legendUnansweredText">ยังไม่ทำ (25 ข้อ)</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-dot flagged"></span>
+          <span id="legendFlaggedText">ปักธงทบทวน (0 ข้อ)</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-submit" id="sideSubmitBtn" style="width: 100%;">
+        ส่งข้อสอบ
+      </button>
+    </aside>
+  </main>
+
+  <!-- 3. หน้าสรุปผลคะแนน ตัวกรอง และเฉลยละเอียด -->
+  <main id="resultView" class="result-container hidden">
+    <section class="score-summary-card" id="scoreSummaryCard"></section>
+
+    <div class="review-toolbar">
+      <h2 style="margin: 0; font-size: 1.22rem; color: var(--text-primary);">เฉลยละเอียดครบทั้ง 25 ข้อ</h2>
+      <div class="filter-group" id="reviewFilterGroup">
+        <button type="button" class="btn btn-filter active" data-filter="all">ทั้งหมด (25)</button>
+        <button type="button" class="btn btn-filter" data-filter="correct">ตอบถูก</button>
+        <button type="button" class="btn btn-filter" data-filter="wrong">ตอบผิด / ไม่ได้ตอบ</button>
+      </div>
+    </div>
+
+    <section class="review-list" id="reviewList"></section>
+  </main>
+
+  <!-- หน้าต่างยืนยันการส่งข้อสอบ -->
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="confirmModalTitle">ยืนยันการส่งข้อสอบ</h3>
+      <p class="modal-text" id="confirmModalText">คุณต้องการส่งข้อสอบชุดนี้ใช่หรือไม่ เมื่อส่งแล้วจะไม่สามารถแก้ไขคำตอบได้อีก</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelSubmitBtn">กลับไปทำต่อ</button>
+        <button type="button" class="btn btn-submit" id="confirmSubmitBtn">ยืนยันส่งข้อสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       คลังข้อสอบ 3 ชุด ชุดละ 25 ข้อ (รวม 75 ข้อไม่ซ้ำกัน)
+       เรียงลำดับหัวข้อทั้ง 25 ข้อเหมือนกันทุกชุด (1-20 เครื่องมือ, 21-25 อุปกรณ์/กล้อง)
+       ========================================================================== */
+    const EXAM_SETS = [
+      {
+        id: 1,
+        badge: "ชุดที่ 1",
+        title: "แบบทดสอบจำลอง ชุดที่ 1",
+        subtitle: "25 ข้อ • เครื่องมือในห้องปฏิบัติการ อุปกรณ์ และกล้องจุลทรรศน์",
+        questions: [
+          // ข้อ 1: การเลือกใช้เครื่องชั่งตามความละเอียดและปริมาณสาร (2 ตำแหน่ง vs 4 ตำแหน่ง)
+          {
+            prompt: "หากต้องการชั่งสารเคมีปริมาณน้อยมากระดับมิลลิกรัมให้ได้ค่าที่ละเอียดแม่นยำ ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "เครื่องชั่งทศนิยม 2 ตำแหน่ง (Precision Balance / พรี-ซิ-ชัน บาลานซ์)",
+              "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์)",
+              "เครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์)",
+              "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ)"
+            ],
+            answer: 1,
+            explanation: "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์) ใช้ชั่งสารปริมาณน้อยที่มีความละเอียดสูงระดับมิลลิกรัมและมีตู้ครอบกันลม ส่วนเครื่องชั่งทศนิยม 2 ตำแหน่งใช้ชั่งปริมาณมากที่ไม่ละเอียดมาก"
+          },
+          // ข้อ 2: ขั้นตอนการใช้งานและข้อควรระวังของเครื่องชั่ง
+          {
+            prompt: "ข้อใดคือข้อควรระวังสำคัญในการใช้งานเครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์)",
+            options: [
+              "เปิดกระจกตู้ครอบไว้เสมอขณะอ่านค่าน้ำหนัก",
+              "ปรับระดับลูกน้ำให้อยู่ตรงกลางและปิดกระจกตู้ครอบก่อนอ่านค่า",
+              "นำสารที่ยังร้อนจัดขึ้นชั่งทันทีเพื่อป้องกันการดูดความชื้น",
+              "กดปุ่ม Tare/Zero (แทร์ / ซี-โร่) หลังจากตักสารใส่ภาชนะแล้ว"
+            ],
+            answer: 1,
+            explanation: "ต้องปรับระดับลูกน้ำให้อยู่ตรงกลางเสมอเพื่อให้เซ็นเซอร์วัดได้แม่นยำ ปิดกระจกตู้ครอบกันลมก่อนอ่านค่า กด Tare/Zero หลังวางภาชนะเปล่า และห้ามชั่งสารที่ร้อนหรือเปียกชื้น"
+          },
+          // ข้อ 3: หม้อนึ่งความดันไอ (Autoclave)
+          {
+            prompt: "การฆ่าเชื้อจุลินทรีย์และสปอร์ในอาหารเลี้ยงเชื้อด้วยหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ต้องตั้งอุณหภูมิเท่าใด และเปิดฝาได้เมื่อใด",
+            options: [
+              "ตั้ง 100 °C และเปิดฝาได้ทันทีเมื่อครบเวลา",
+              "ตั้ง 121 °C และเปิดฝาเมื่ออุณหภูมิลดต่ำกว่า 80 °C",
+              "ตั้ง 160 °C และเปิดฝาเมื่ออุณหภูมิลดต่ำกว่า 100 °C",
+              "ตั้ง 121 °C และเปิดฝาเมื่ออุณหภูมิลดลงถึง 25 °C"
+            ],
+            answer: 1,
+            explanation: "หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ฆ่าเชื้อที่อุณหภูมิ 121 °C และต้องรอให้อุณหภูมิลดต่ำกว่า 80 °C จึงจะเปิดฝาได้อย่างปลอดภัย"
+          },
+          // ข้อ 4: ความแตกต่างระหว่าง Autoclave กับ Hot Air Oven
+          {
+            prompt: "ข้อใดกล่าวถึงความแตกต่างระหว่างหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) กับตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน) ได้ถูกต้อง",
+            options: [
+              "หม้อนึ่งความดันไอใช้ความร้อนแห้ง ส่วนตู้อบลมร้อนใช้ไอน้ำความดันสูง",
+              "หม้อนึ่งความดันไอใช้ไอน้ำความดันสูง ส่วนตู้อบลมร้อนใช้ความร้อนแห้ง",
+              "หม้อนึ่งความดันไอใช้บ่มเชื้อจุลินทรีย์ ส่วนตู้อบลมร้อนใช้หลอมอาหารเลี้ยงเชื้อ",
+              "ทั้งสองเครื่องใช้ความร้อนแห้งเหมือนกัน ต่างกันเฉพาะขนาดของตู้"
+            ],
+            answer: 1,
+            explanation: "หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ฆ่าเชื้อด้วยไอน้ำความดันสูงที่ 121 °C ส่วนตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน) อบแห้งและฆ่าเชื้อเครื่องแก้วด้วยความร้อนแห้ง"
+          },
+          // ข้อ 5: ตู้ดูดควัน (Chemical Fume Hood)
+          {
+            prompt: "ก่อนเริ่มปฏิบัติงานกับสารระเหยอันตรายภายในตู้ดูดควัน (Chemical Fume Hood / เคม-มิ-คัล ฟูม ฮูด) ต้องดำเนินการสิ่งใดเป็นอันดับแรก",
+            options: [
+              "เลื่อนกระจกหน้าตู้ขึ้นจนสุดขอบบน",
+              "กดปุ่มเปิดพัดลมดูดอากาศและเปิดไฟที่แผงควบคุม",
+              "วางขวดสารเคมีชิดขอบด้านหน้าของตู้",
+              "ปิดพัดลมดูดอากาศชั่วคราวขณะตวงสาร"
+            ],
+            answer: 1,
+            explanation: "การใช้งานตู้ดูดควัน (Chemical Fume Hood / เคม-มิ-คัล ฟูม ฮูด) ต้องกดปุ่มเปิดพัดลมดูดอากาศและไฟก่อน จากนั้นจึงเลื่อนกระจกขึ้นในระดับที่เหมาะสมและวางสารภายในตู้"
+          },
+          // ข้อ 6: ความแตกต่างระหว่าง Incubator กับ Shaking Incubator
+          {
+            prompt: "ตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์) แตกต่างจากตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์) อย่างไร",
+            options: [
+              "แบบแรกบ่มเชื้อแบบตั้งนิ่ง ส่วนแบบหลังเขย่าเพื่อเพิ่มการถ่ายเทอากาศในอาหารเลี้ยงเชื้อ",
+              "แบบแรกใช้ฆ่าเชื้อเครื่องแก้ว ส่วนแบบหลังใช้ระเหยตัวทำละลาย",
+              "แบบแรกใช้กับขวดรูปชมพู่ ส่วนแบบหลังใช้กับจานเพาะเชื้ออาหารแข็งเท่านั้น",
+              "แบบแรกให้ความร้อนผ่านน้ำ ส่วนแบบหลังให้ความร้อนด้วยรังสีอินฟราเรด"
+            ],
+            answer: 0,
+            explanation: "ตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์) บ่มเชื้อแบบตั้งนิ่งไม่เขย่า ส่วนตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์) ควบคุมอุณหภูมิพร้อมเขย่าเพื่อเพิ่มการถ่ายเทอากาศในอาหารเลี้ยงเชื้อให้เชื้อเจริญทั่วถึง"
+          },
+          // ข้อ 7: อ่างน้ำควบคุมอุณหภูมิ (Water Bath)
+          {
+            prompt: "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) มีวัตถุประสงค์หลักอย่างไร และต้องเติมสิ่งใดก่อนเปิดเครื่อง",
+            options: [
+              "ละลายสาร บ่มปฏิกิริยา และหลอมอาหารเลี้ยงเชื้อ — เติมน้ำกลั่นลงอ่างตามขีด",
+              "ฆ่าเชื้อสปอร์แบคทีเรีย — เติมน้ำประปาให้เต็มอ่างแล้วปิดล็อกฝา",
+              "ระเหยตัวทำละลายไวไฟ — เติมแอลกอฮอล์ลงอ่างตามขีด",
+              "ทำความเย็นหมุนเวียน — เติมสารละลายบัฟเฟอร์มาตรฐาน"
+            ],
+            answer: 0,
+            explanation: "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) ให้ความร้อนผ่านน้ำ ใช้ละลายสาร บ่มปฏิกิริยาชีวเคมี และหลอมอาหารเลี้ยงเชื้อ โดยต้องเติมน้ำกลั่นลงอ่างตามขีดที่กำหนดก่อนเปิดสวิตช์"
+          },
+          // ข้อ 8: เครื่องเขย่าสาร (Vortex Mixer)
+          {
+            prompt: "การใช้งานเครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์) ในโหมด Touch (ทัช) แตกต่างจากโหมด ON (ออน) อย่างไร",
+            options: [
+              "โหมด Touch สั่นเมื่อกดก้นหลอดลงบนปุ่มยาง ส่วนโหมด ON สั่นต่อเนื่องตลอดเวลา",
+              "โหมด Touch ใช้ความเร็วรอบต่ำสุด ส่วนโหมด ON ใช้ความเร็วรอบสูงสุด",
+              "โหมด Touch ใช้กับขวดรูปชมพู่ ส่วนโหมด ON ใช้กับหลอดทดลองขนาดเล็ก",
+              "โหมด Touch ให้ความร้อนร่วมด้วย ส่วนโหมด ON ไม่ให้ความร้อน"
+            ],
+            answer: 0,
+            explanation: "เครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์) โหมด Touch (ทัช) จะสั่นและหมุนเมื่อกดก้นหลอดลงบนปุ่มยางจนกว่าจะยกออก ส่วนโหมด ON (ออน) เครื่องจะสั่นต่อเนื่อง"
+          },
+          // ข้อ 9: เครื่องตีผสมตัวอย่าง (Stomacher)
+          {
+            prompt: "ข้อใดอธิบายหลักการทำงานของเครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ได้ถูกต้อง",
+            options: [
+              "ตีผสมและบดตัวอย่างในถุงพลาสติกปลอดเชื้อโดยไม่สัมผัสตัวเครื่องโดยตรง",
+              "ปั่นเหวี่ยงแยกตะกอนตัวอย่างด้วยความเร็วรอบสูงในหลอดแก้ว",
+              "ฉายรังสีอินฟราเรดผ่านตัวอย่างเพื่อสกัดสารสำคัญ",
+              "ต้มตัวอย่างในน้ำกลั่นเดือดเพื่อทำลายผนังเซลล์"
+            ],
+            answer: 0,
+            explanation: "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ใช้ตีผสมและบดตัวอย่างในถุงพลาสติกปลอดเชื้อเพื่อสกัดจุลินทรีย์หรือสารสำคัญโดยไม่สัมผัสตัวเครื่องโดยตรง"
+          },
+          // ข้อ 10: เครื่องวัดความเป็นกรด-ด่าง (pH Meter)
+          {
+            prompt: "ข้อปฏิบัติที่ถูกต้องสำหรับหัววัดของเครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์) ก่อนใช้และหลังใช้คือข้อใด",
+            options: [
+              "สอบเทียบด้วยสารละลายบัฟเฟอร์มาตรฐานก่อนวัด และล้างน้ำกลั่นแล้วแช่ในน้ำยาเก็บรักษาหลังใช้",
+              "จุ่มวัดตัวอย่างทันที และเช็ดหัววัดให้แห้งสนิทเก็บในกล่องเปล่าหลังใช้",
+              "สอบเทียบด้วยน้ำกลั่นต้มสุก และอบหัววัดให้แห้งในตู้อบลมร้อนหลังใช้",
+              "เช็ดหัววัดด้วยกระดาษเช็ดเลนส์ และแช่ในสารละลายกรดแก่หลังใช้"
+            ],
+            answer: 0,
+            explanation: "ก่อนใช้เครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์) ต้องล้างน้ำกลั่น ซับเบาๆ และสอบเทียบด้วยสารละลายบัฟเฟอร์มาตรฐาน ส่วนหลังใช้ต้องล้างน้ำกลั่นและเก็บหัววัดให้มีน้ำยาเก็บรักษาเสมอ"
+          },
+          // ข้อ 11: เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator)
+          {
+            prompt: "เมื่อเสร็จสิ้นการกลั่นด้วยเครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์) ขั้นตอนใดถูกต้องก่อนถอดขวดตัวอย่าง",
+            options: [
+              "ยกขวดขึ้น ปล่อยอากาศเข้าระบบ ปิดปั๊มสุญญากาศ และหยุดหมุน",
+              "ถอดตัวหนีบขวดออกทันทีขณะที่ปั๊มสุญญากาศยังทำงาน",
+              "ปิดระบบน้ำหล่อเย็นก่อนเป็นอันดับแรกแล้วดึงขวดออก",
+              "เพิ่มอุณหภูมิอ่างควบคุมให้สูงสุดเพื่อไล่ไอที่ค้างอยู่"
+            ],
+            answer: 0,
+            explanation: "เมื่อกลั่นเสร็จต้องยกขวดขึ้น ปล่อยอากาศเข้าระบบ ปิดปั๊มสุญญากาศ และหยุดมอเตอร์หมุนก่อนถอดขวดออก"
+          },
+          // ข้อ 12: เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller)
+          {
+            prompt: "เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์) มีหน้าที่หลักอย่างไรในห้องปฏิบัติการ",
+            options: [
+              "ทำความเย็นและปั๊มน้ำหล่อเย็นหมุนเวียนไปลดความร้อนให้ระบบเครื่องกลั่นระเหย",
+              "ดูดไอระเหยของสารเคมีอันตรายออกจากตู้ปฏิบัติการ",
+              "ควบคุมอุณหภูมิคอลัมน์แยกสารในระบบโครมาโทกราฟี",
+              "บ่มเพาะเชื้อจุลินทรีย์ที่ต้องการอุณหภูมิต่ำ"
+            ],
+            answer: 0,
+            explanation: "เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์) ใช้ทำความเย็นและปั๊มน้ำหล่อเย็นหมุนเวียนไปลดความร้อนของระบบ เช่น คอนเดนเซอร์ของเครื่องกลั่นระเหยสารแบบสุญญากาศ"
+          },
+          // ข้อ 13: เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer)
+          {
+            prompt: "เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer / เอฟ-ที-ไอ-อาร์ สเปก-ทรอม-มิ-เทอร์) ใช้หลักการใดในการวิเคราะห์สาร",
+            options: [
+              "วิเคราะห์หมู่ฟังก์ชันและระบุลักษณะสารด้วยรังสีอินฟราเรด",
+              "ฉายแสงกระตุ้นให้โมเลกุลคายพลังงานและเกิดการเรืองแสง",
+              "วัดการดูดกลืนแสงช่วงยูวีเพื่อคำนวณความเข้มข้น",
+              "ใช้สนามแม่เหล็กแรงสูงวิเคราะห์เรโซแนนซ์ของนิวเคลียส"
+            ],
+            answer: 0,
+            explanation: "เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer / เอฟ-ที-ไอ-อาร์ สเปก-ทรอม-มิ-เทอร์) ใช้รังสีอินฟราเรดวิเคราะห์หมู่ฟังก์ชันและระบุลักษณะของสาร"
+          },
+          // ข้อ 14: เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer)
+          {
+            prompt: "การเตรียมตัวอย่างสารอินทรีย์เพื่อวิเคราะห์ด้วยเครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์) ต้องละลายสารในตัวทำละลายชนิดใด",
+            options: [
+              "ตัวทำละลาย Deuterated (ดิว-เทอ-เร-เทด)",
+              "น้ำกลั่นปราศจากไอออน",
+              "สารละลายบัฟเฟอร์ค่าความเป็นกรด-ด่าง 7.0",
+              "กรดไฮโดรคลอริกเจือจาง"
+            ],
+            answer: 0,
+            explanation: "ต้องละลายตัวอย่างในตัวทำละลาย Deuterated (ดิว-เทอ-เร-เทด) แล้วบรรจุลงหลอดแก้ว NMR ก่อนหย่อนลงช่องด้านบนของเครื่อง"
+          },
+          // ข้อ 15: เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC)
+          {
+            prompt: "ก่อนนำสารละลายบรรจุลงขวด Vial (ไว-อัล) เพื่อวิเคราะห์ด้วยเครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) ต้องทำสิ่งใด",
+            options: [
+              "ไล่อากาศในเฟสเคลื่อนที่และกรองสารละลายด้วยขวดกรอง",
+              "ต้มสารละลายให้เดือดจัดเพื่อลดความหนืด",
+              "เติมผงซิลิกาเจลลงในขวดตัวอย่างเพื่อดูดความชื้น",
+              "นำขวดตัวอย่างไปนึ่งฆ่าเชื้อด้วยไอน้ำความดันสูง"
+            ],
+            answer: 0,
+            explanation: "การใช้งานเครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) ต้องเตรียมเฟสเคลื่อนที่และสารละลายแล้วไล่อากาศ จากนั้นกรองสารด้วยขวดกรองก่อนใส่ขวด Vial (ไว-อัล)"
+          },
+          // ข้อ 16: ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven)
+          {
+            prompt: "ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven / คอ-ลัมน์ อัฟ-เวิน) เป็นส่วนประกอบของระบบใด และต้องติดตั้งคอลัมน์อย่างไร",
+            options: [
+              "ระบบ HPLC — ต่อท่อทางเข้าและทางออกให้แน่นตามลูกศรทิศทางการไหลของตัวทำละลาย",
+              "ระบบ FTIR — วางคอลัมน์กดทับลงบนแท่นคริสตัลให้แนบสนิท",
+              "ระบบ Autoclave — วางคอลัมน์ในตะกร้าสเตนเลสก่อนเติมน้ำกลั่น",
+              "ระบบ Water Bath — แช่คอลัมน์ให้จมอยู่ใต้น้ำกลั่นตลอดการวิเคราะห์"
+            ],
+            answer: 0,
+            explanation: "ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven / คอ-ลัมน์ อัฟ-เวิน) เป็นส่วนประกอบของระบบ HPLC โดยต้องต่อท่อทางเข้าและทางออกให้แน่นตามลูกศรทิศทางการไหลของตัวทำละลาย"
+          },
+          // ข้อ 17: เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer)
+          {
+            prompt: "ในการใช้เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer / ยู-วี วิช-ซิ-เบิล สเปก-โทร-โฟ-ทอม-มิ-เทอร์) หลอด Blank (แบลงก์) บรรจุสารใด",
+            options: [
+              "ตัวทำละลายบริสุทธิ์ที่ใช้เตรียมสารตัวอย่าง",
+              "สารละลายตัวอย่างที่มีความเข้มข้นสูงสุด",
+              "สารละลายบัฟเฟอร์มาตรฐานค่าความเป็นกรด-ด่าง 4.0",
+              "น้ำยาเก็บรักษาหัววัด"
+            ],
+            answer: 0,
+            explanation: "ในการวัดการดูดกลืนแสงเพื่อหาความเข้มข้น ต้องเตรียมหลอด Blank (แบลงก์) ซึ่งบรรจุตัวทำละลายบริสุทธิ์ ควบคู่กับหลอด Sample (แซม-เพิล) ที่บรรจุสารตัวอย่าง"
+          },
+          // ข้อ 18: เครื่องวัดการเรืองแสง (Spectrofluorometer)
+          {
+            prompt: "ภาชนะที่ใช้บรรจุสารละลายเพื่อวิเคราะห์ด้วยเครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) มีลักษณะอย่างไร",
+            options: [
+              "Cuvette (คิว-เว็ต) ชนิดใสทั้ง 4 ด้าน",
+              "Cuvette (คิว-เว็ต) ชนิดทึบแสงทั้ง 4 ด้าน",
+              "หลอดแก้ว NMR (เอ็น-เอ็ม-อาร์) ทรงยาว",
+              "ถุงพลาสติกปลอดเชื้อ"
+            ],
+            answer: 0,
+            explanation: "เครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) ต้องใส่สารละลายลงใน Cuvette (คิว-เว็ต) ชนิดใสทั้ง 4 ด้าน เพื่อให้แสงกระตุ้นผ่านเข้าและแสงเรืองแสงผ่านออกได้"
+          },
+          // ข้อ 19: สถานการณ์ประยุกต์เลือกใช้เครื่องมือวิเคราะห์หรือแยกสาร
+          {
+            prompt: "นักวิจัยสกัดสารสำคัญจากสมุนไพรที่สลายตัวง่ายเมื่อโดนความร้อนสูง และต้องการระเหยตัวทำละลายอินทรีย์ออกจากสารสกัดอย่างรวดเร็ว ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์)",
+              "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+              "หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ)",
+              "ตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์)"
+            ],
+            answer: 0,
+            explanation: "เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์) ลดความดันให้เป็นสุญญากาศทำให้จุดเดือดต่ำลง จึงระเหยตัวทำละลายได้ที่อุณหภูมิต่ำและถนอมสารไวต่อความร้อน"
+          },
+          // ข้อ 20: สถานการณ์ประยุกต์เลือกใช้เครื่องมือเตรียมตัวอย่าง บ่มเชื้อ หรือฆ่าเชื้อ
+          {
+            prompt: "เจ้าหน้าที่ห้องปฏิบัติการจุลชีววิทยาต้องการเพาะเลี้ยงแบคทีเรียในอาหารเหลวบรรจุขวดรูปชมพู่ โดยต้องการให้อากาศถ่ายเทอย่างทั่วถึง ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "ตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์)",
+              "ตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์)",
+              "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+              "เครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์)"
+            ],
+            answer: 0,
+            explanation: "ตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์) ควบคุมอุณหภูมิพร้อมเขย่าขวดรูปชมพู่บรรจุเชื้อ เพื่อเพิ่มการถ่ายเทอากาศในอาหารเลี้ยงเชื้อให้เชื้อเจริญทั่วถึง"
+          },
+          // ข้อ 21: บัญชีวัสดุอุปกรณ์ 5 ประเภท
+          {
+            prompt: "ตามบัญชีวัสดุอุปกรณ์ 5 ประเภท กล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป) และบีกเกอร์ (Beaker / บี-เกอร์) จัดอยู่ในบัญชีใดตามลำดับ",
+            options: [
+              "บัญชีอุปกรณ์บางชนิด และ บัญชีวัสดุ",
+              "บัญชีครุภัณฑ์ และ บัญชีวัสดุ",
+              "บัญชีอุปกรณ์บางชนิด และ บัญชีครุภัณฑ์",
+              "บัญชีครุภัณฑ์ และ บัญชีสารเคมี"
+            ],
+            answer: 0,
+            explanation: "กล้องจุลทรรศน์จัดอยู่ในบัญชีอุปกรณ์บางชนิด (มูลค่าสูง ควบคุมเป็นพิเศษ) ส่วนบีกเกอร์ (Beaker / บี-เกอร์) และหลอดทดลอง (Test Tube / เทสต์ ทิวบ์) จัดอยู่ในบัญชีวัสดุ (สิ้นเปลือง อายุสั้น แตกง่าย)"
+          },
+          // ข้อ 22: การจัดเก็บอุปกรณ์และตัวอย่างสิ่งมีชีวิต
+          {
+            prompt: "ข้อใดกล่าวถึงวิธีการจัดเก็บอุปกรณ์และตัวอย่างสิ่งมีชีวิตในห้องปฏิบัติการได้ถูกต้อง",
+            options: [
+              "เก็บกล้องจุลทรรศน์ในตู้มีล็อกใส่ซิลิกาเจลกันรา และแช่ตัวอย่างของดองในฟอร์มาลินหรือแอลกอฮอล์ให้ท่วมเสมอ",
+              "วางแว่นขยายซ้อนกันในถาด และม้วนรูปภาพแผนภูมิเก็บใส่กระบอกเพื่อประหยัดพื้นที่",
+              "เก็บสไลด์และกระจกปิดสไลด์รวมปะปนในกล่องเดียวกัน และเก็บตัวอย่างหัวใจปอดสดไว้ในตู้กระจกกันฝุ่น",
+              "เก็บพืชอัดแห้งในขวดโหลแช่แอลกอฮอล์ และเก็บหุ่นจำลองไว้ในห้องมืด"
+            ],
+            answer: 0,
+            explanation: "กล้องจุลทรรศน์ต้องเก็บในกล่อง/ตู้มีล็อกใส่ซิลิกาเจลกันรา ส่วนตัวอย่างของดองต้องแช่ฟอร์มาลิน/แอลกอฮอล์ให้น้ำยาท่วมเสมอและปิดฝามิดชิด"
+          },
+          // ข้อ 23: โครงสร้างห้องปฏิบัติการชีวภาพ
+          {
+            prompt: "เหตุผลสำคัญที่ห้องปฏิบัติการชีวภาพควรตั้งอยู่บริเวณชั้นล่างของอาคารคือข้อใด",
+            options: [
+              "จัดการน้ำใช้และน้ำทิ้งได้ดี ขนย้ายของหนักและสารอันตรายสะดวกปลอดภัย และเชื่อมโยงกับธรรมชาติภายนอก",
+              "ป้องกันแสงแดดส่องถึงสารเคมีและลดการใช้ไฟฟ้าของเครื่องปรับอากาศ",
+              "ลดเสียงรบกวนจากภายนอกอาคารขณะใช้เครื่องวัดการดูดกลืนแสง",
+              "ช่วยให้พัดลมดูดอากาศของตู้ดูดควันทำงานโดยไม่ต้องต่อท่อระบาย"
+            ],
+            answer: 0,
+            explanation: "ห้องปฏิบัติการชีวภาพควรอยู่ชั้นล่างเพราะเกี่ยวข้องกับสิ่งมีชีวิต น้ำ และสารเคมีจำนวนมาก จึงจัดการน้ำใช้/น้ำทิ้งได้ดี ขนย้ายของหนัก/สารอันตรายได้สะดวกปลอดภัย และเชื่อมโยงกับธรรมชาติภายนอกเช่นสระน้ำหรือสวนพฤกษศาสตร์"
+          },
+          // ข้อ 24: กล้องจุลทรรศน์ — ประเภท ส่วนประกอบ และสูตรกำลังขยายรวม
+          {
+            prompt: "หากต้องการศึกษาโครงสร้างพื้นผิวภายนอกแบบ 3 มิติของแมลงขนาดเล็กด้วยกำลังขยายสูงมาก ควรเลือกใช้กล้องจุลทรรศน์ชนิดใด",
+            options: [
+              "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องกราด (SEM / เอส-อี-เอ็ม)",
+              "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องผ่าน (TEM / ที-อี-เอ็ม)",
+              "กล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป)",
+              "กล้องจุลทรรศน์สเตอริโอ (Stereo Microscope / สเตอ-ริ-โอ ไม-โคร-สโคป)"
+            ],
+            answer: 0,
+            explanation: "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องกราด (SEM / เอส-อี-เอ็ม) ใช้อิเล็กตรอนกราดผิววัตถุร่วมกับเลนส์แม่เหล็กไฟฟ้า ให้ภาพ 3 มิติของพื้นผิวที่มีกำลังขยายสูงมาก"
+          },
+          // ข้อ 25: กล้องจุลทรรศน์ — ขั้นตอนการใช้ ปุ่มปรับภาพ และข้อควรระวัง
+          {
+            prompt: "เมื่อปรับภาพในกล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป) ที่กำลังขยายเลนส์ใกล้วัตถุ 40x และ 100x ข้อใดเป็นข้อห้ามสำคัญ",
+            options: [
+              "ห้ามหมุนปุ่มปรับภาพหยาบ เพราะอาจทำให้เลนส์หรือแผ่นสไลด์แตก",
+              "ห้ามหมุนปุ่มปรับภาพละเอียด เพราะจะทำให้ภาพมืดลงทันที",
+              "ห้ามปรับไดอะแฟรมควบคุมปริมาณแสง",
+              "ห้ามเช็ดเลนส์ด้วยกระดาษเช็ดเลนส์ (Lens Paper / เลนส์ เพ-เพอร์)"
+            ],
+            answer: 0,
+            explanation: "ที่กำลังขยาย 40x และ 100x ห้ามหมุนปุ่มปรับภาพหยาบ เพราะระยะห่างระหว่างเลนส์กับสไลด์ใกล้มากอาจชนแตกได้ ให้ใช้ปุ่มปรับภาพละเอียดเท่านั้น และเช็ดเลนส์ด้วยกระดาษเช็ดเลนส์ (Lens Paper / เลนส์ เพ-เพอร์)"
+          }
+        ]
+      },
+      {
+        id: 2,
+        badge: "ชุดที่ 2",
+        title: "แบบทดสอบจำลอง ชุดที่ 2",
+        subtitle: "25 ข้อ • เครื่องมือในห้องปฏิบัติการ อุปกรณ์ และกล้องจุลทรรศน์",
+        questions: [
+          // ข้อ 1: การเลือกใช้เครื่องชั่งตามความละเอียดและปริมาณสาร (2 ตำแหน่ง vs 4 ตำแหน่ง)
+          {
+            prompt: "ในการเตรียมสารละลายเกลือแกงปริมาณมาก 250.00 กรัม ที่ไม่ต้องการความละเอียดสูงระดับมิลลิกรัม ควรเลือกใช้เครื่องชั่งชนิดใด",
+            options: [
+              "เครื่องชั่งทศนิยม 2 ตำแหน่ง (Precision Balance / พรี-ซิ-ชัน บาลานซ์)",
+              "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์)",
+              "เครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์)",
+              "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์)"
+            ],
+            answer: 0,
+            explanation: "เครื่องชั่งทศนิยม 2 ตำแหน่ง (Precision Balance / พรี-ซิ-ชัน บาลานซ์) เน้นชั่งสารปริมาณมากที่ไม่ต้องการความละเอียดมาก"
+          },
+          // ข้อ 2: ขั้นตอนการใช้งานและข้อควรระวังของเครื่องชั่ง
+          {
+            prompt: "ข้อใดเรียงลำดับขั้นตอนการใช้งานเครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์) ได้ถูกต้อง",
+            options: [
+              "วางภาชนะชั่ง → กด Tare/Zero (แทร์ / ซี-โร่) → เปิดกระจกตักสาร → ปิดกระจก → อ่านค่า",
+              "เปิดกระจกตักสาร → วางภาชนะชั่ง → อ่านค่า → กด Tare/Zero (แทร์ / ซี-โร่)",
+              "วางภาชนะชั่ง → เปิดกระจกตักสาร → อ่านค่า → ปิดกระจก → กด Tare/Zero (แทร์ / ซี-โร่)",
+              "กด Tare/Zero (แทร์ / ซี-โร่) → ปิดกระจก → วางภาชนะชั่ง → ตักสาร → อ่านค่า"
+            ],
+            answer: 0,
+            explanation: "ขั้นตอนที่ถูกต้องคือ เสียบปลั๊กเปิดเครื่อง วางภาชนะชั่ง กด Tare/Zero (แทร์ / ซี-โร่) เปิดกระจกตักสารใส่ภาชนะ ปิดกระจกก่อนอ่านค่า และทำความสะอาดหลังใช้"
+          },
+          // ข้อ 3: หม้อนึ่งความดันไอ (Autoclave)
+          {
+            prompt: "ก่อนกดปุ่ม START (สตาร์ต) เพื่อเดินเครื่องหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ต้องตรวจสอบสิ่งใดเป็นอันดับแรก",
+            options: [
+              "ระดับน้ำกลั่นด้านล่างหม้อให้ได้ตามระดับที่กำหนด",
+              "ปริมาณแอลกอฮอล์บนแท่นคริสตัล",
+              "ระดับน้ำยาเก็บรักษาหัววัดความเป็นกรด-ด่าง",
+              "ความใสทั้ง 4 ด้านของ Cuvette (คิว-เว็ต)"
+            ],
+            answer: 0,
+            explanation: "ในการใช้งานหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ต้องหมุนเปิดฝา ตรวจระดับน้ำกลั่นด้านล่างให้ได้ระดับ ใส่ของลงตะกร้าสเตนเลส ปิดฝาล็อกให้แน่น ตั้ง 121 °C และกด START"
+          },
+          // ข้อ 4: ความแตกต่างระหว่าง Autoclave กับ Hot Air Oven
+          {
+            prompt: "เหตุใดจึงห้ามนำอาหารเลี้ยงเชื้อชนิดเหลวหรือวุ้นเข้าไปฆ่าเชื้อในตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+            options: [
+              "เพราะใช้ความร้อนแห้ง 160–180 °C จะทำให้น้ำในอาหารเลี้ยงเชื้อระเหยแห้งเสียหาย",
+              "เพราะตู้อบลมร้อนไม่มีพัดลมกระจายความร้อนภายในตู้",
+              "เพราะตู้อบลมร้อนใช้อุณหภูมิต่ำกว่าจุดเดือดของน้ำ",
+              "เพราะตู้อบลมร้อนใช้แรงดันไอน้ำสูงเกินกว่าขวดแก้วจะทนได้"
+            ],
+            answer: 0,
+            explanation: "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน) ใช้ความร้อนแห้ง 160–180 °C จึงเหมาะสำหรับอบแห้งและฆ่าเชื้อเครื่องแก้ว ห้ามใช้กับอาหารเลี้ยงเชื้อซึ่งต้องใช้หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ)"
+          },
+          // ข้อ 5: ตู้ดูดควัน (Chemical Fume Hood)
+          {
+            prompt: "เมื่อปฏิบัติงานกับสารเคมีอันตรายในตู้ดูดควัน (Chemical Fume Hood / เคม-มิ-คัล ฟูม ฮูด) เสร็จเรียบร้อยแล้ว ต้องทำอย่างไร",
+            options: [
+              "เลื่อนกระจกหน้าตู้ลงและปิดสวิตช์พัดลมดูดอากาศกับไฟ",
+              "เปิดกระจกหน้าตู้ค้างไว้สูงสุดและปิดสวิตช์พัดลม",
+              "ปิดสวิตช์ไฟแต่เปิดกระจกทิ้งไว้เพื่อระบายอากาศ",
+              "ฉีดน้ำกลั่นล้างพัดลมดูดอากาศด้านบน"
+            ],
+            answer: 0,
+            explanation: "เมื่อเสร็จสิ้นการใช้งานตู้ดูดควัน (Chemical Fume Hood / เคม-มิ-คัล ฟูม ฮูด) ต้องเลื่อนกระจกลงต่ำสุดและปิดสวิตช์พัดลมดูดอากาศกับไฟ"
+          },
+          // ข้อ 6: ความแตกต่างระหว่าง Incubator กับ Shaking Incubator
+          {
+            prompt: "ในการใช้งานตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์) ควรจัดวางจานเพาะเชื้อหรือหลอดทดลอง (Test Tube / เทสต์ ทิวบ์) บนชั้นอย่างไร",
+            options: [
+              "วางเว้นช่องว่างให้อากาศหมุนเวียนได้ทั่วถึง",
+              "วางซ้อนทับกันชิดผนังตู้ด้านในให้แน่นที่สุด",
+              "ยึดจานเพาะเชื้อให้แน่นกับแท่นเขย่าความเร็วสูง",
+              "วางจานเพาะเชื้อให้จมอยู่ใต้น้ำกลั่น"
+            ],
+            answer: 0,
+            explanation: "การใช้งานตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์) ต้องวางจานเพาะเชื้อหรือหลอดทดลองบนชั้นโดยเว้นช่องว่างให้อากาศหมุนเวียน (ส่วนตู้บ่มเพาะเชื้อแบบเขย่าจะยึดขวดรูปชมพู่บนแท่นเขย่า)"
+          },
+          // ข้อ 7: อ่างน้ำควบคุมอุณหภูมิ (Water Bath)
+          {
+            prompt: "ข้อใดคือขั้นตอนที่ถูกต้องในการใช้งานอ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ)",
+            options: [
+              "เติมน้ำกลั่นตามขีด → เปิดสวิตช์และตั้งอุณหภูมิ → วางภาชนะตัวอย่าง → รักษาอุณหภูมิให้คงที่",
+              "วางภาชนะตัวอย่างในอ่างแห้ง → เปิดสวิตช์ทำความร้อน → เติมน้ำประปาเย็นจัด",
+              "เติมสารละลายบัฟเฟอร์ → เปิดปั๊มสุญญากาศ → ตั้งความเร็วรอบการเขย่า",
+              "เติมน้ำกลั่น → ปิดล็อกฝาหม้อให้สนิท → ตั้งความดัน 15 ปอนด์ต่อตารางนิ้ว"
+            ],
+            answer: 0,
+            explanation: "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) เริ่มจากเปิดฝาครอบสเตนเลส เติมน้ำกลั่นลงอ่างตามขีด เปิดสวิตช์ กด SET ปรับอุณหภูมิ วางภาชนะตัวอย่าง และรอให้อุณหภูมิคงที่"
+          },
+          // ข้อ 8: เครื่องเขย่าสาร (Vortex Mixer)
+          {
+            prompt: "หากต้องการผสมสารละลายในหลอดทดลอง (Test Tube / เทสต์ ทิวบ์) ขนาดเล็กเพียงชั่วครู่และให้เครื่องหยุดทันทีเมื่อยกหลอดออก ควรเลือกโหมดใดบนเครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์)",
+            options: [
+              "โหมด Touch (ทัช)",
+              "โหมด ON (ออน)",
+              "โหมด PUMP (พัมป์)",
+              "โหมด SET (เซต)"
+            ],
+            answer: 0,
+            explanation: "โหมด Touch (ทัช) ของเครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์) จะสั่นเมื่อกดก้นหลอดลงบนปุ่มยางและหยุดทันทีเมื่อยกออก"
+          },
+          // ข้อ 9: เครื่องตีผสมตัวอย่าง (Stomacher)
+          {
+            prompt: "ในการใช้งานเครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ควรจัดวางถุงพลาสติกปลอดเชื้อในตำแหน่งใด",
+            options: [
+              "บริเวณกึ่งกลางด้านในของช่องเครื่อง",
+              "วางพาดทับบริเวณบานพับฝาด้านนอก",
+              "วางซ้อนกันหลายถุงจนเต็มความจุช่อง",
+              "วางชิดมุมด้านล่างสุดเพียงด้านเดียว"
+            ],
+            answer: 0,
+            explanation: "การใช้งานเครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ต้องเปิดฝา ใส่ถุงตัวอย่างเข้าช่องในเครื่อง จัดถุงให้อยู่บริเวณกึ่งกลางด้านใน ปิดฝาให้สนิท ตั้งความเร็วและเวลา แล้วกด Start"
+          },
+          // ข้อ 10: เครื่องวัดความเป็นกรด-ด่าง (pH Meter)
+          {
+            prompt: "สารละลายบัฟเฟอร์มาตรฐานที่ใช้สอบเทียบเครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์) ก่อนใช้งานคือค่าใด",
+            options: [
+              "ค่า pH 4, 7 และ 10",
+              "ค่า pH 1, 2 และ 3",
+              "ค่า pH 12, 13 และ 14",
+              "น้ำกลั่นต้มสุกเพียงอย่างเดียว"
+            ],
+            answer: 0,
+            explanation: "เครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์) สอบเทียบด้วยสารละลายบัฟเฟอร์มาตรฐานค่า 4, 7, 10 ก่อนวัดจริง และหลังใช้ต้องล้างน้ำกลั่นและเก็บหัววัดในน้ำยาเก็บรักษา"
+          },
+          // ข้อ 11: เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator)
+          {
+            prompt: "ข้อใดเรียงลำดับการเริ่มต้นใช้งานเครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์) ได้ถูกต้อง",
+            options: [
+              "ประกอบขวดตัวอย่างและล็อกตัวหนีบ → เปิดระบบน้ำหล่อเย็น → ตั้งอุณหภูมิอ่าง → เปิดมอเตอร์หมุน → ดึงปั๊มสุญญากาศ",
+              "ดึงปั๊มสุญญากาศ → ถอดตัวหนีบขวด → เปิดระบบน้ำหล่อเย็น → ตั้งอุณหภูมิอ่าง",
+              "ตั้งอุณหภูมิอ่างสูงสุด → ปิดระบบน้ำหล่อเย็น → เปิดมอเตอร์หมุน → ประกอบขวดตัวอย่าง",
+              "เปิดมอเตอร์หมุน → ปล่อยอากาศเข้าระบบ → ปิดปั๊มสุญญากาศ → ประกอบขวดตัวอย่าง"
+            ],
+            answer: 0,
+            explanation: "ขั้นตอนเริ่มใช้งานคือ ประกอบขวดตัวอย่างเข้ากับแกนหมุนล็อกด้วยตัวหนีบ เปิดระบบน้ำหล่อเย็น ตั้งอุณหภูมิอ่างควบคุม เปิดมอเตอร์ให้ขวดหมุน และดึงปั๊มสุญญากาศปรับความดัน"
+          },
+          // ข้อ 12: เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller)
+          {
+            prompt: "ในการเปิดใช้งานเครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์) ปุ่ม PUMP (พัมป์) ทำหน้าที่อะไร",
+            options: [
+              "ส่งน้ำหล่อเย็นหมุนเวียนไปเลี้ยงระบบเครื่องกลั่น",
+              "ดูดอากาศออกจากขวดกลั่นสุญญากาศ",
+              "ปรับอุณหภูมิความร้อนของอ่างน้ำ",
+              "สั่งสแกนกราฟการดูดกลืนแสง"
+            ],
+            answer: 0,
+            explanation: "เมื่อตรวจระดับน้ำ กด POWER และตั้งอุณหภูมิความเย็นแล้ว การกดปุ่ม PUMP (พัมป์) บนเครื่องทำความเย็นแบบหมุนเวียนจะส่งน้ำหล่อเย็นไปเลี้ยงระบบเครื่องกลั่น"
+          },
+          // ข้อ 13: เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer)
+          {
+            prompt: "ในการใช้เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer / เอฟ-ที-ไอ-อาร์ สเปก-ทรอม-มิ-เทอร์) ตัวแบบ ATR ต้องทำความสะอาดแท่นคริสตัลด้วยสิ่งใด",
+            options: [
+              "แอลกอฮอล์ แล้วเช็ดให้แห้ง",
+              "น้ำประปา แล้วปล่อยให้เปียกชื้น",
+              "กรดซัลฟิวริกเข้มข้น",
+              "น้ำมันอิมเมอร์ชัน (Immersion Oil / อิม-เมอร์-ชัน ออยล์)"
+            ],
+            answer: 0,
+            explanation: "การใช้งานเครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer / เอฟ-ที-ไอ-อาร์ สเปก-ทรอม-มิ-เทอร์) ตัวแบบ ATR ต้องทำความสะอาดแท่นคริสตัลด้วยแอลกอฮอล์และเช็ดให้แห้งก่อนวางตัวอย่างบดละเอียด"
+          },
+          // ข้อ 14: เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer)
+          {
+            prompt: "เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์) อาศัยหลักการใดในการวิเคราะห์สารอินทรีย์",
+            options: [
+              "เรโซแนนซ์ของนิวเคลียสในสนามแม่เหล็กแรงสูงร่วมกับคลื่นวิทยุ",
+              "การสั่นของพันธะเคมีเมื่อดูดกลืนรังสีอินฟราเรด",
+              "อันตรกิริยาที่แตกต่างกันระหว่างเฟสเคลื่อนที่กับเฟสอยู่กับที่",
+              "การคายพลังงานแสงเมื่อถูกกระตุ้นด้วยแสงช่วงอัลตราไวโอเลต"
+            ],
+            answer: 0,
+            explanation: "เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์) หาโครงสร้างโมเลกุลสารอินทรีย์จากเรโซแนนซ์ของนิวเคลียสในสนามแม่เหล็กแรงสูงร่วมกับคลื่นวิทยุ"
+          },
+          // ข้อ 15: เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC)
+          {
+            prompt: "ผลการวิเคราะห์ที่ได้จากเครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) แสดงผลในรูปแบบใด",
+            options: [
+              "กราฟพีค (คล้ายภูเขา) และค่า Retention time",
+              "ภาพพื้นผิว 3 มิติของอนุภาค",
+              "ตัวเลขค่าความเป็นกรด-ด่างเพียงค่าเดียว",
+              "สเปกตรัมการเรืองแสงในที่มืด"
+            ],
+            answer: 0,
+            explanation: "เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) แยกสารผสมและวิเคราะห์ปริมาณสารแต่ละชนิด โดยแสดงผลเป็นกราฟพีคและดูค่า Retention time"
+          },
+          // ข้อ 16: ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven)
+          {
+            prompt: "เหตุใดระบบโครมาโทกราฟีของเหลวสมรรถนะสูงจึงต้องมีตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven / คอ-ลัมน์ อัฟ-เวิน)",
+            options: [
+              "เพื่อรักษาอุณหภูมิคอลัมน์แยกสารให้คงที่ตลอดการวิเคราะห์ ทำให้ค่า Retention time เที่ยงตรง",
+              "เพื่อฆ่าเชื้อจุลินทรีย์ในสารละลายตัวอย่างก่อนฉีดเข้าเครื่อง",
+              "เพื่อลดอุณหภูมิของตัวทำละลายให้ต่ำกว่าจุดเยือกแข็ง",
+              "เพื่อชั่งน้ำหนักสารตัวอย่างให้ละเอียดระดับทศนิยม 4 ตำแหน่ง"
+            ],
+            answer: 0,
+            explanation: "ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven / คอ-ลัมน์ อัฟ-เวิน) ทำหน้าที่ควบคุมอุณหภูมิคอลัมน์แยกสารให้คงที่ตลอดการวิเคราะห์ เพื่อให้ผลการแยกสารและค่า Retention time เที่ยงตรง"
+          },
+          // ข้อ 17: เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer)
+          {
+            prompt: "เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer / ยู-วี วิช-ซิ-เบิล สเปก-โทร-โฟ-ทอม-มิ-เทอร์) ใช้วัดการดูดกลืนแสงในช่วงใด และเพื่อวัตถุประสงค์ใด",
+            options: [
+              "ช่วง UV และแสงที่ตามองเห็น — เพื่อหาความเข้มข้นของสารละลาย",
+              "ช่วงรังสีอินฟราเรด — เพื่อระบุหมู่ฟังก์ชันของของแข็ง",
+              "ช่วงคลื่นวิทยุ — เพื่อหาโครงสร้างโมเลกุลสารอินทรีย์",
+              "ช่วงรังสีเอกซ์ — เพื่อตรวจสอบโครงสร้างผลึกโลหะ"
+            ],
+            answer: 0,
+            explanation: "เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer / ยู-วี วิช-ซิ-เบิล สเปก-โทร-โฟ-ทอม-มิ-เทอร์) วัดการดูดกลืนแสงของสารละลายในช่วง UV และแสงที่ตามองเห็นเพื่อหาความเข้มข้น"
+          },
+          // ข้อ 18: เครื่องวัดการเรืองแสง (Spectrofluorometer)
+          {
+            prompt: "หลักการทำงานของเครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) คือข้อใด",
+            options: [
+              "ฉายแสงกระตุ้นให้โมเลกุลดูดกลืนพลังงานแล้วคายแสงที่ความยาวคลื่นยาวกว่าเมื่อกลับสู่สภาวะพื้น",
+              "ใช้ความร้อนแห้งเผาตัวอย่างให้เกิดเปลวไฟสีต่างๆ",
+              "กราดลำอิเล็กตรอนลงบนผิวตัวอย่างเพื่อสร้างภาพ 3 มิติ",
+              "ใช้แรงดันไอน้ำสูงแยกสารผสมออกจากตัวทำละลาย"
+            ],
+            answer: 0,
+            explanation: "เครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) ฉายแสงกระตุ้นให้โมเลกุลดูดกลืนพลังงานแล้วคายพลังงานออกมาเป็นแสงสว่างที่มีความยาวคลื่นยาวกว่า"
+          },
+          // ข้อ 19: สถานการณ์ประยุกต์เลือกใช้เครื่องมือวิเคราะห์หรือแยกสาร
+          {
+            prompt: "นักเคมีต้องการแยกสารผสมในน้ำผลไม้เพื่อระบุชนิดและหาปริมาณวิตามินซีแต่ละตัวออกมาเป็นกราฟพีค ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี)",
+              "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์)",
+              "เครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์)",
+              "เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์)"
+            ],
+            answer: 0,
+            explanation: "เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) ใช้แยกสารผสมในสารละลายและวิเคราะห์ปริมาณสารแต่ละชนิดออกมาเป็นกราฟพีค"
+          },
+          // ข้อ 20: สถานการณ์ประยุกต์เลือกใช้เครื่องมือเตรียมตัวอย่าง บ่มเชื้อ หรือฆ่าเชื้อ
+          {
+            prompt: "เจ้าหน้าที่ตรวจคุณภาพอาหารต้องการสกัดเชื้อแบคทีเรียจากตัวอย่างเนื้อไก่สดโดยไม่ให้ตัวอย่างสัมผัสกับตัวเครื่องโดยตรงเพื่อป้องกันการปนเปื้อนข้าม ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์)",
+              "เครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์)",
+              "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+              "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ)"
+            ],
+            answer: 0,
+            explanation: "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ใช้ตีผสมและบดตัวอย่างอาหารในถุงพลาสติกปลอดเชื้อ โดยที่ผู้ใช้และตัวเครื่องไม่สัมผัสกับตัวอย่างโดยตรง"
+          },
+          // ข้อ 21: บัญชีวัสดุอุปกรณ์ 5 ประเภท
+          {
+            prompt: "สิ่งของใดต่อไปนี้จัดอยู่ในประเภท \"บัญชีครุภัณฑ์\" ตามการจำแนกบัญชีวัสดุอุปกรณ์ 5 ประเภท",
+            options: [
+              "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์) และเครื่องฉายภาพ",
+              "บีกเกอร์ (Beaker / บี-เกอร์) และหลอดทดลอง (Test Tube / เทสต์ ทิวบ์)",
+              "กล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป)",
+              "กรดไฮโดรคลอริกและสีย้อมซาฟรานิน"
+            ],
+            answer: 0,
+            explanation: "บัญชีครุภัณฑ์คือสิ่งของทนทานใช้ได้หลายปี เช่น เครื่องชั่ง เครื่องฉายภาพ ส่วนบีกเกอร์/หลอดทดลองเป็นบัญชีวัสดุ และกล้องจุลทรรศน์เป็นบัญชีอุปกรณ์บางชนิด"
+          },
+          // ข้อ 22: การจัดเก็บอุปกรณ์และตัวอย่างสิ่งมีชีวิต
+          {
+            prompt: "ข้อใดคือวิธีดูแลและจัดเก็บตัวอย่างสิ่งมีชีวิตประเภทของสดและของแห้งที่ถูกต้อง",
+            options: [
+              "เก็บอวัยวะสดในตู้เย็นตลอดเวลา และเก็บปลาดาวหรือปะการังแห้งในตู้กระจกกันฝุ่น",
+              "แช่หัวใจและปอดสดในน้ำประปาอุณหภูมิห้อง และวางพืชอัดแห้งซ้อนกันบนโต๊ะ",
+              "เก็บปลาดาวแห้งในตู้เย็นช่องแช่แข็ง และเก็บไรน้ำมีชีวิตในขวดปิดฝาสนิท",
+              "แช่ตัวอย่างของแห้งในฟอร์มาลิน และเก็บสไลด์ถาวรในอ่างน้ำ"
+            ],
+            answer: 0,
+            explanation: "ตัวอย่างของสดประเภทอวัยวะ (เช่น หัวใจ ปอด) ต้องเก็บในตู้เย็นตลอด สิ่งมีชีวิตเลี้ยงในภาชนะที่เหมาะสม ส่วนของแห้ง (ปลาดาว เปลือกหอย ปะการัง) เก็บในตู้กระจกกันฝุ่น และพืชอัดแห้งเย็บติดกระดาษแข็งพร้อมข้อมูล"
+          },
+          // ข้อ 23: โครงสร้างห้องปฏิบัติการชีวภาพ
+          {
+            prompt: "ข้อใดกล่าวถึงการจัดโต๊ะปฏิบัติการและการปฏิบัติตนด้านความปลอดภัยในห้องปฏิบัติการได้ถูกต้อง",
+            options: [
+              "พื้นโต๊ะต้องทนกรดและสารเคมี มีอ่างน้ำพร้อมที่กรองเศษถอดล้างได้ และห้ามดัดแปลงการทดลองเอง",
+              "พื้นโต๊ะควรปูด้วยพรมหรือไม้เนื้ออ่อน และนักเรียนสามารถทดลองผสมสารเพิ่มเติมเองได้",
+              "โต๊ะปฏิบัติการไม่ควรมีปลั๊กไฟหรือน้ำประปาเพื่อป้องกันอันตรายทั้งหมด",
+              "หากเกิดอุบัติเหตุสารเคมีหกให้รีบเช็ดเงียบๆ โดยไม่ต้องแจ้งครูผู้สอน"
+            ],
+            answer: 0,
+            explanation: "พื้นโต๊ะปฏิบัติการต้องทนกรดและสารเคมี มีปลั๊กไฟ น้ำประปา อ่างน้ำ ที่กรองเศษถอดล้างได้ และนักเรียนต้องอ่านขั้นตอนก่อนทำ ห้ามดัดแปลงการทดลองเอง และแจ้งครูทันทีเมื่อเกิดอุบัติเหตุ"
+          },
+          // ข้อ 24: กล้องจุลทรรศน์ — ประเภท ส่วนประกอบ และสูตรกำลังขยายรวม
+          {
+            prompt: "กล้องจุลทรรศน์ชนิดใดใช้ลำอิเล็กตรอนทะลุผ่านตัวอย่างร่วมกับเลนส์แม่เหล็กไฟฟ้า ทำให้เห็นภาพ 2 มิติของโครงสร้างภายในเซลล์หรือไวรัสได้",
+            options: [
+              "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องผ่าน (TEM / ที-อี-เอ็ม)",
+              "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องกราด (SEM / เอส-อี-เอ็ม)",
+              "กล้องจุลทรรศน์สเตอริโอ (Stereo Microscope / สเตอ-ริ-โอ ไม-โคร-สโคป)",
+              "กล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป)"
+            ],
+            answer: 0,
+            explanation: "กล้องจุลทรรศน์อิเล็กตรอนแบบส่องผ่าน (TEM / ที-อี-เอ็ม) ใช้อิเล็กตรอนทะลุผ่านวัตถุร่วมกับเลนส์แม่เหล็กไฟฟ้า ให้ภาพ 2 มิติของโครงสร้างภายในเซลล์และไวรัส"
+          },
+          // ข้อ 25: กล้องจุลทรรศน์ — ขั้นตอนการใช้ ปุ่มปรับภาพ และข้อควรระวัง
+          {
+            prompt: "หากสังเกตเห็นภาพวัตถุในกล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป) อยู่ค่อนไปทางด้านบนขวาของจอภาพ ต้องเลื่อนสไลด์ไปทางใดเพื่อให้ภาพกลับมาอยู่ตรงกลาง",
+            options: [
+              "เลื่อนสไลด์ไปทางด้านบนขวา",
+              "เลื่อนสไลด์ไปทางด้านล่างซ้าย",
+              "เลื่อนสไลด์ไปทางด้านบนซ้าย",
+              "เลื่อนสไลด์ไปทางด้านล่างขวา"
+            ],
+            answer: 0,
+            explanation: "ภาพในกล้องจุลทรรศน์เป็นภาพเสมือนหัวกลับซ้าย-ขวา เคลื่อนที่ตรงข้ามกับสไลด์เสมอ เมื่อภาพอยู่ด้านบนขวา ต้องเลื่อนสไลด์ไปทางด้านบนขวาเพื่อให้ภาพเลื่อนลงล่างซ้ายเข้าสู่กึ่งกลางจอ"
+          }
+        ]
+      },
+      {
+        id: 3,
+        badge: "ชุดที่ 3",
+        title: "แบบทดสอบจำลอง ชุดที่ 3",
+        subtitle: "25 ข้อ • เครื่องมือในห้องปฏิบัติการ อุปกรณ์ และกล้องจุลทรรศน์",
+        questions: [
+          // ข้อ 1: การเลือกใช้เครื่องชั่งตามความละเอียดและปริมาณสาร (2 ตำแหน่ง vs 4 ตำแหน่ง)
+          {
+            prompt: "ข้อใดจับคู่ชนิดของเครื่องชั่งกับลักษณะการใช้งานได้ถูกต้องที่สุด",
+            options: [
+              "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์) — ชั่งสารปริมาณน้อยละเอียดระดับมิลลิกรัม",
+              "เครื่องชั่งทศนิยม 2 ตำแหน่ง (Precision Balance / พรี-ซิ-ชัน บาลานซ์) — ชั่งสารปริมาณน้อยระดับไมโครกรัม",
+              "เครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์) — ชั่งสารปริมาณมากเป็นกิโลกรัม",
+              "เครื่องชั่งทศนิยม 2 ตำแหน่ง (Precision Balance / พรี-ซิ-ชัน บาลานซ์) — มีตู้ครอบกระจกกันลมรอบด้าน"
+            ],
+            answer: 0,
+            explanation: "เครื่องชั่งทศนิยม 2 ตำแหน่งใช้ชั่งปริมาณมากไม่ละเอียดมาก ส่วนเครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่งใช้ชั่งปริมาณน้อยละเอียดระดับมิลลิกรัมและมีตู้ครอบกันลม"
+          },
+          // ข้อ 2: ขั้นตอนการใช้งานและข้อควรระวังของเครื่องชั่ง
+          {
+            prompt: "เหตุใดจึงห้ามชั่งสารเคมีที่ร้อนหรือเปียกชื้นบนเครื่องชั่งวิเคราะห์ทศนิยม 4 ตำแหน่ง (Analytical Balance / แอนนะ-ลิท-ทิคัล บาลานซ์)",
+            options: [
+              "เพราะกระแสอากาศร้อนและการระเหยของความชื้นทำให้น้ำหนักที่อ่านได้คลาดเคลื่อน",
+              "เพราะจานชั่งทำจากพลาสติกซึ่งจะหลอมละลายทันที",
+              "เพราะจะทำให้ปุ่ม Tare/Zero (แทร์ / ซี-โร่) ล็อกค้างถาวร",
+              "เพราะจะทำให้ลูกน้ำปรับระดับแตกเสียหาย"
+            ],
+            answer: 0,
+            explanation: "สารที่ร้อนหรือเปียกชื้นจะทำให้เกิดกระแสลมพาความร้อนและเกิดการเปลี่ยนแปลงมวลจากการระเหย ส่งผลให้ค่าที่วัดได้บนเครื่องชั่งละเอียดคลาดเคลื่อน"
+          },
+          // ข้อ 3: หม้อนึ่งความดันไอ (Autoclave)
+          {
+            prompt: "ขั้นตอนการเปิดฝาหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) หลังการฆ่าเชื้อเสร็จสิ้น ต้องยึดเกณฑ์ความปลอดภัยใด",
+            options: [
+              "รอให้อุณหภูมิภายในลดต่ำกว่า 80 °C จึงเปิดฝา",
+              "เปิดฝา immediately เมื่อตัวเลขเวลาเป็นศูนย์",
+              "รอให้อุณหภูมิลดต่ำกว่า 121 °C เพียงเล็กน้อย",
+              "เปิดฝาขณะเครื่องกำลังสร้างแรงดันไอน้ำ"
+            ],
+            answer: 0,
+            explanation: "หลังหม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ) ทำงานครบเวลา ต้องรอให้อุณหภูมิลดต่ำกว่า 80 °C จึงจะเปิดฝาเพื่อป้องกันอันตรายจากไอน้ำแรงดันสูง"
+          },
+          // ข้อ 4: ความแตกต่างระหว่าง Autoclave กับ Hot Air Oven
+          {
+            prompt: "หากต้องการอบแห้งบีกเกอร์ (Beaker / บี-เกอร์) และขวดแก้วที่ล้างสะอาดแล้วให้แห้งสนิทพร้อมฆ่าเชื้อด้วยความร้อนแห้ง ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+              "หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ)",
+              "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ)",
+              "ตู้อบเพาะเชื้อควบคุมอุณหภูมิ (Incubator / อิน-คิว-เบ-เทอร์)"
+            ],
+            answer: 0,
+            explanation: "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน) ใช้ความร้อนแห้ง 160–180 °C สำหรับอบแห้งเครื่องแก้วและฆ่าเชื้อจุลินทรีย์"
+          },
+          // ข้อ 5: ตู้ดูดควัน (Chemical Fume Hood)
+          {
+            prompt: "การปฏิบัติงานในตู้ดูดควัน (Chemical Fume Hood / เคม-มิ-คัล ฟูม ฮูด) ข้อใดช่วยให้ระบบดูดไอสารเคมีทำงานได้อย่างมีประสิทธิภาพและปลอดภัย",
+            options: [
+              "เปิดพัดลมดูดอากาศก่อนทำงาน เลื่อนกระจกในระดับที่เหมาะสม และวางสารเข้าไปด้านในตู้",
+              "เลื่อนกระจกขึ้นจนสุดขอบบนและวางขวดสารเคมีชิดขอบด้านหน้าสุด",
+              "ปิดพัดลมดูดอากาศขณะตวงกรดเข้มข้นเพื่อไม่ให้ไอระเหยฟุ้งกระจาย",
+              "นำศีรษะเข้าไปในตู้ขณะเทสารละลายเพื่อมองเห็นขีดปริมาตรชัดเจน"
+            ],
+            answer: 0,
+            explanation: "ต้องเปิดพัดลมดูดอากาศและไฟ เลื่อนกระจกขึ้นในระดับที่กำหนด และวางสารเคมีหรืออุปกรณ์ไว้ภายในตู้ห่างจากขอบหน้าตู้"
+          },
+          // ข้อ 6: ความแตกต่างระหว่าง Incubator กับ Shaking Incubator
+          {
+            prompt: "ในการใช้งานตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์) ต้องยึดภาชนะชนิดใดบนแท่นเขย่าภายในตู้",
+            options: [
+              "ขวดรูปชมพู่บรรจุเชื้อ",
+              "จานเพาะเชื้ออาหารแข็งแบบเปิดฝา",
+              "หลอดแก้ว NMR (เอ็น-เอ็ม-อาร์)",
+              "ถุงพลาสติกปลอดเชื้อ"
+            ],
+            answer: 0,
+            explanation: "การใช้งานตู้บ่มเพาะเชื้อแบบเขย่า (Shaking Incubator / เช-คิง อิน-คิว-เบ-เทอร์) ต้องเปิดฝา ใส่ขวดรูปชมพู่บรรจุเชื้อ ยึดบนแท่นเขย่าให้แน่น ปิดฝาตู้ ตั้งอุณหภูมิ ความเร็วรอบ และเวลา แล้วกด START"
+          },
+          // ข้อ 7: อ่างน้ำควบคุมอุณหภูมิ (Water Bath)
+          {
+            prompt: "การให้ความร้อนแก่สารตัวอย่างในอ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) อาศัยตัวกลางใดในการถ่ายเทความร้อน",
+            options: [
+              "น้ำกลั่น",
+              "ลมร้อนแห้ง",
+              "ไอน้ำความดันสูง",
+              "น้ำมันซิลิโคนเดือด"
+            ],
+            answer: 0,
+            explanation: "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) ให้ความร้อนผ่านน้ำ โดยเติมน้ำกลั่นลงอ่างตามขีดที่กำหนด"
+          },
+          // ข้อ 8: เครื่องเขย่าสาร (Vortex Mixer)
+          {
+            prompt: "ข้อใดเรียงลำดับขั้นตอนการใช้งานเครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์) ได้ถูกต้อง",
+            options: [
+              "เสียบปลั๊กและปรับปุ่มหมุนความเร็ว → เลือกโหมด Touch หรือ ON → นำหลอดทดลอง (Test Tube / เทสต์ ทิวบ์) แตะปุ่มยาง",
+              "เลือกโหมด ON → นำหลอดทดลองแตะปุ่มยาง → เสียบปลั๊ก → ตั้งอุณหภูมิความร้อน",
+              "วางขวดรูปชมพู่บนแท่น → ปิดฝาครอบล็อก → กดปุ่ม PUMP (พัมป์)",
+              "เติมน้ำกลั่นลงในปุ่มยาง → เปิดสวิตช์ → จุ่มหัววัดลงในหลอด"
+            ],
+            answer: 0,
+            explanation: "ใช้งานเครื่องเขย่าสาร (Vortex Mixer / วอร์-เท็กซ์ มิกเซอร์) โดยเสียบปลั๊ก ปรับปุ่มหมุนความเร็ว เลือกโหมด Touch (ทัช) หรือ ON (ออน) แล้วใช้ผสมสารละลายในหลอดทดลองขนาดเล็ก"
+          },
+          // ข้อ 9: เครื่องตีผสมตัวอย่าง (Stomacher)
+          {
+            prompt: "เหตุใดการใช้เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) จึงช่วยรักษาสภาพเซลล์จุลินทรีย์และป้องกันการปนเปื้อนได้ดี",
+            options: [
+              "เพราะตีบดตัวอย่างในถุงพลาสติกปลอดเชื้อโดยไม่สัมผัสตัวเครื่องและผู้ใช้โดยตรง",
+              "เพราะใช้ความร้อนสูง 121 °C ฆ่าเชื้อระหว่างการปั่น",
+              "เพราะใช้คลื่นเสียงความถี่สูงทำลายผนังเซลล์ทั้งหมด",
+              "เพราะใช้สุญญากาศดูดอากาศออกจากตัวอย่างจนหมด"
+            ],
+            answer: 0,
+            explanation: "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์) ตีผสมและบดตัวอย่างในถุงพลาสติกปลอดเชื้อ เพื่อสกัดจุลินทรีย์หรือสารสำคัญโดยไม่สัมผัสตัวเครื่องโดยตรง"
+          },
+          // ข้อ 10: เครื่องวัดความเป็นกรด-ด่าง (pH Meter)
+          {
+            prompt: "เมื่อจุ่มหัววัดของเครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์) ลงในสารละลายตัวอย่างแล้ว ต้องกดปุ่มใดเพื่ออ่านค่า",
+            options: [
+              "Read / Measure (รีด / เมช-เชอร์)",
+              "Tare / Zero (แทร์ / ซี-โร่)",
+              "PUMP (พัมป์)",
+              "START (สตาร์ต)"
+            ],
+            answer: 0,
+            explanation: "หลังจุ่มหัววัดลงในสารละลายตัวอย่าง ให้กดปุ่ม Read/Measure (รีด / เมช-เชอร์) และรอค่าคงที่บนหน้าจอ"
+          },
+          // ข้อ 11: เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator)
+          {
+            prompt: "ปัจจัยคู่ใดที่ทำให้เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์) สามารถแยกตัวทำละลายออกจากสารสกัดได้โดยไม่ทำลายสารสำคัญ",
+            options: [
+              "สภาวะสุญญากาศ ร่วมกับ อุณหภูมิต่ำ",
+              "แรงดันสูง ร่วมกับ อุณหภูมิสูง",
+              "ความร้อนแห้ง ร่วมกับ แรงเหวี่ยงหนีศูนย์กลาง",
+              "สนามแม่เหล็กแรงสูง ร่วมกับ คลื่นวิทยุ"
+            ],
+            answer: 0,
+            explanation: "เครื่องกลั่นระเหยสารแบบสุญญากาศ (Rotary Evaporator / โร-ทา-รี อิ-แวพ-พะ-เร-เทอร์) ใช้สุญญากาศร่วมกับอุณหภูมิต่ำเพื่อระเหยแยกตัวทำละลายออกจากตัวอย่าง"
+          },
+          // ข้อ 12: เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller)
+          {
+            prompt: "ข้อใดเรียงลำดับขั้นตอนการเปิดใช้งานเครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์) ได้ถูกต้อง",
+            options: [
+              "ตรวจระดับน้ำในถัง → กด POWER (พาว-เวอร์) → ตั้งอุณหภูมิความเย็น → กด PUMP (พัมป์)",
+              "กด PUMP (พัมป์) → ตรวจระดับน้ำในถัง → กด POWER (พาว-เวอร์) → ตั้งอุณหภูมิความร้อน",
+              "ตั้งอุณหภูมิความเย็น → กด PUMP (พัมป์) → เติมน้ำกลั่น → กด POWER (พาว-เวอร์)",
+              "กด POWER (พาว-เวอร์) → ปล่อยอากาศเข้าระบบ → ถอดสายยางน้ำเย็น → กด PUMP (พัมป์)"
+            ],
+            answer: 0,
+            explanation: "ขั้นตอนการใช้งานคือ ตรวจระดับน้ำในถังให้อยู่ระดับที่กำหนด กด POWER (พาว-เวอร์) ตั้งอุณหภูมิความเย็น และกด PUMP (พัมป์) ส่งน้ำเย็นไปเลี้ยงระบบเครื่องกลั่น"
+          },
+          // ข้อ 13: เครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer)
+          {
+            prompt: "หลังจากวางตัวอย่างบดละเอียดลงบนแท่นคริสตัลของเครื่องวิเคราะห์โครงสร้างทางเคมีด้วยรังสีอินฟราเรด (FTIR Spectrometer / เอฟ-ที-ไอ-อาร์ สเปก-ทรอม-มิ-เทอร์) ตัวแบบ ATR แล้ว ต้องทำขั้นตอนใดก่อนกดสแกน",
+            options: [
+              "หมุนปุ่มกดให้มีแรงกดบนตัวอย่าง",
+              "เติมน้ำกลั่นลงบนแท่นคริสตัลให้ท่วมตัวอย่าง",
+              "เปิดฝาครอบเครื่องทิ้งไว้ขณะสแกน",
+              "ละลายตัวอย่างด้วยตัวทำละลาย Deuterated (ดิว-เทอ-เร-เทด)"
+            ],
+            answer: 0,
+            explanation: "เมื่อวางตัวอย่างบดละเอียดบนแท่นคริสตัลแล้ว ต้องหมุนปุ่มกดให้มีแรงกดบนตัวอย่างให้แนบสนิทกับคริสตัล ก่อนกดสแกนเพื่ออ่านผลและแสดงกราฟ"
+          },
+          // ข้อ 14: เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer)
+          {
+            prompt: "การบรรจุสารตัวอย่างเข้าสู่เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์) ต้องทำอย่างไร",
+            options: [
+              "บรรจุสารที่ละลายในตัวทำละลาย Deuterated ลงหลอดแก้ว NMR ใส่ตัวจับยึด แล้วหย่อนลงช่องด้านบนของเครื่อง",
+              "หยดสารละลายลงบนแท่นคริสตัลแล้วหมุนปุ่มกดให้แน่น",
+              "ใส่สารละลายลงใน Cuvette (คิว-เว็ต) ใสทั้ง 4 ด้านแล้วปิดฝา",
+              "ฉีดสารละลายผ่านขวดกรองเข้าสู่คอลัมน์แยกสาร"
+            ],
+            answer: 0,
+            explanation: "ต้องละลายตัวอย่างในตัวทำละลาย Deuterated บรรจุสารลงหลอดแก้ว NMR นำหลอดแก้วเข้ากับตัวจับยึด และหย่อนลงช่องด้านบนของเครื่องก่อนสั่ง Run"
+          },
+          // ข้อ 15: เครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC)
+          {
+            prompt: "ภาชนะขนาดเล็กที่ใช้บรรจุสารละลายที่กรองแล้วเพื่อวางในถาดตัวอย่างอัตโนมัติของเครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) เรียกว่าอะไร",
+            options: [
+              "ขวด Vial (ไว-อัล)",
+              "Cuvette (คิว-เว็ต)",
+              "หลอดแก้ว NMR (เอ็น-เอ็ม-อาร์)",
+              "จานเพาะเชื้อ (Petri Dish / เพ-ทรี ดิช)"
+            ],
+            answer: 0,
+            explanation: "ในการเตรียมตัวอย่างเข้าเครื่องโครมาโทกราฟีของเหลวสมรรถนะสูง (HPLC / เอช-พี-แอล-ซี) ต้องกรองสารด้วยขวดกรองแล้วใส่ลงในขวด Vial (ไว-อัล) เพื่อวางในถาดตัวอย่างอัตโนมัติ"
+          },
+          // ข้อ 16: ตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven)
+          {
+            prompt: "ข้อใดเรียงลำดับขั้นตอนการใช้งานตู้ควบคุมอุณหภูมิคอลัมน์ (Column Oven / คอ-ลัมน์ อัฟ-เวิน) ได้ถูกต้อง",
+            options: [
+              "ติดตั้งคอลัมน์ตามลูกศร → วางในช่องจัดเก็บ → เปิดให้เฟสเคลื่อนที่ไหลผ่าน → กำหนดอุณหภูมิคงที่ → เริ่มฉีดตัวอย่าง",
+              "เริ่มฉีดตัวอย่าง → กำหนดอุณหภูมิคงที่ → ติดตั้งคอลัมน์ → เปิดให้เฟสเคลื่อนที่ไหลผ่าน",
+              "กำหนดอุณหภูมิสูงสุด → ปิดเฟสเคลื่อนที่ → ถอดคอลัมน์ออก → ฉีดตัวอย่าง",
+              "วางคอลัมน์ในอ่างน้ำ → เติมน้ำกลั่น → เปิดปั๊มสุญญากาศ → เริ่มฉีดตัวอย่าง"
+            ],
+            answer: 0,
+            explanation: "ขั้นตอนคือ ติดตั้งคอลัมน์ต่อท่อทางเข้า-ออกตามลูกศร วางคอลัมน์ในช่องจัดเก็บภายในตู้ เปิดระบบให้เฟสเคลื่อนที่ไหลผ่าน กำหนดอุณหภูมิในโปรแกรมให้คงที่ แล้วจึงเริ่มฉีดตัวอย่าง"
+          },
+          // ข้อ 17: เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer)
+          {
+            prompt: "ในการวัดความเข้มข้นของสารละลายสีด้วยเครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer / ยู-วี วิช-ซิ-เบิล สเปก-โทร-โฟ-ทอม-มิ-เทอร์) ต้องตั้งค่าพารามิเตอร์ใดก่อนกดอ่านค่า",
+            options: [
+              "ความยาวคลื่นแสง (Wavelength)",
+              "ความเร็วรอบการเขย่า (RPM)",
+              "แรงดันไอน้ำ (psi)",
+              "อัตราการไหลของแก๊สเฉื่อย"
+            ],
+            answer: 0,
+            explanation: "ต้องเตรียมหลอด Blank และ Sample ใส่หลอดในช่องวัด ตั้งค่าความยาวคลื่น (Wavelength) ที่เหมาะสม แล้วจึงกดอ่านค่า"
+          },
+          // ข้อ 18: เครื่องวัดการเรืองแสง (Spectrofluorometer)
+          {
+            prompt: "ในการตั้งค่าโปรแกรมของเครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) ต้องกำหนดค่าความยาวคลื่นกี่ค่า",
+            options: [
+              "2 ค่า ได้แก่ ความยาวคลื่นแสงกระตุ้น และความยาวคลื่นที่ต้องการตรวจวัด",
+              "1 ค่า ได้แก่ ความยาวคลื่นรังสีอินฟราเรดเท่านั้น",
+              "3 ค่า ได้แก่ ค่า pH 4, 7 และ 10",
+              "ไม่ต้องตั้งค่าความยาวคลื่นใดๆ"
+            ],
+            answer: 0,
+            explanation: "การใช้งานเครื่องวัดการเรืองแสง (Spectrofluorometer / สเปก-โทร-ฟลู-ออ-รอม-มิ-เทอร์) ต้องตั้งความยาวคลื่นแสงกระตุ้น (Excitation) และความยาวคลื่นที่ต้องการตรวจวัด (Emission) ในโปรแกรม"
+          },
+          // ข้อ 19: สถานการณ์ประยุกต์เลือกใช้เครื่องมือวิเคราะห์หรือแยกสาร
+          {
+            prompt: "นักวิทยาศาสตร์สังเคราะห์สารอินทรีย์ชนิดใหม่ได้และต้องการตรวจสอบโครงสร้างโมเลกุลอย่างละเอียดโดยใช้ตัวทำละลาย Deuterated (ดิว-เทอ-เร-เทด) ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์)",
+              "เครื่องวัดการดูดกลืนแสง (UV-Visible Spectrophotometer / ยู-วี วิช-ซิ-เบิล สเปก-โทร-โฟ-ทอม-มิ-เทอร์)",
+              "เครื่องวัดความเป็นกรด-ด่าง (pH Meter / พี-เอช มี-เทอร์)",
+              "เครื่องตีผสมตัวอย่าง (Stomacher / สตอม-มัค-เคอร์)"
+            ],
+            answer: 0,
+            explanation: "เครื่องวิเคราะห์โครงสร้างโมเลกุล (Benchtop NMR Spectrometer / เบนซ์-ท็อป เอ็น-เอ็ม-อาร์ สเปก-ทรอม-มิ-เทอร์) ใช้หาโครงสร้างทางเคมีของโมเลกุลสารอินทรีย์โดยละลายตัวอย่างในตัวทำละลาย Deuterated"
+          },
+          // ข้อ 20: สถานการณ์ประยุกต์เลือกใช้เครื่องมือเตรียมตัวอย่าง บ่มเชื้อ หรือฆ่าเชื้อ
+          {
+            prompt: "ในห้องปฏิบัติการเคมี นักเรียนต้องการละลายสารเคมีในหลอดทดลอง (Test Tube / เทสต์ ทิวบ์) ที่ต้องควบคุมอุณหภูมิให้คงที่ที่ 60 °C ตลอดเวลา ควรเลือกใช้เครื่องมือใด",
+            options: [
+              "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ)",
+              "หม้อนึ่งความดันไอ (Autoclave / ออ-โต-เคลฟ)",
+              "ตู้อบลมร้อน (Hot Air Oven / ฮอต แอร์ อัฟ-เวิน)",
+              "เครื่องทำความเย็นแบบหมุนเวียน (Recirculating Chiller / รี-เซอร์-คิว-เล-ทิง ชิล-เลอร์)"
+            ],
+            answer: 0,
+            explanation: "อ่างน้ำควบคุมอุณหภูมิ (Water Bath / วอ-เทอร์ บาธ) ใช้ควบคุมอุณหภูมิน้ำให้คงที่ตามต้องการเพื่อละลายสาร บ่มปฏิกิริยา และหลอมอาหารเลี้ยงเชื้อ"
+          },
+          // ข้อ 21: บัญชีวัสดุอุปกรณ์ 5 ประเภท
+          {
+            prompt: "ข้อใดจำแนกประเภทของสิ่งของในห้องปฏิบัติการตามบัญชีวัสดุอุปกรณ์ 5 ประเภทได้ถูกต้อง",
+            options: [
+              "กรดไฮโดรคลอริกและไอโอดีน = บัญชีสารเคมี / ของดองและสไลด์ถาวร = บัญชีตัวอย่างพืชและสัตว์",
+              "บีกเกอร์ (Beaker / บี-เกอร์) = บัญชีครุภัณฑ์ / กล้องจุลทรรศน์ = บัญชีวัสดุ",
+              "เครื่องชั่งทศนิยม 2 ตำแหน่ง = บัญชีวัสดุ / หลอดทดลอง (Test Tube / เทสต์ ทิวบ์) = บัญชีอุปกรณ์บางชนิด",
+              "ซาฟรานิน = บัญชีตัวอย่างพืชและสัตว์ / หุ่นจำลอง = บัญชีสารเคมี"
+            ],
+            answer: 0,
+            explanation: "บัญชี 5 ประเภท ได้แก่ ครุภัณฑ์ (เครื่องชั่ง) วัสดุ (บีกเกอร์ หลอดทดลอง) สารเคมี (กรด ไอโอดีน สีย้อม) ตัวอย่างพืชและสัตว์ (ของดอง ของแห้ง สไลด์ถาวร) และอุปกรณ์บางชนิด (กล้องจุลทรรศน์)"
+          },
+          // ข้อ 22: การจัดเก็บอุปกรณ์และตัวอย่างสิ่งมีชีวิต
+          {
+            prompt: "ข้อใดคือวิธีจัดเก็บสไลด์ถาวร แว่นขยาย และรูปภาพแผนภูมิทางวิทยาศาสตร์ที่ถูกต้อง",
+            options: [
+              "สไลด์ถาวรเก็บในกล่องมีช่องแยกหมวดที่แห้ง แว่นขยายใส่กล่องห้ามวางซ้อนกัน และรูปภาพแผนภูมิแขวนหรือเก็บในตู้ลิ้นชักกว้างห้ามม้วน",
+              "สไลด์ถาวรเก็บในตู้เย็น แว่นขยายวางซ้อนกันในตะกร้า และรูปภาพแผนภูมิม้วนรัดยาง",
+              "สไลด์ถาวรแช่ในฟอร์มาลิน แว่นขยายเก็บในอ่างน้ำ และรูปภาพแผนภูมิพับเก็บในลิ้นชักเล็ก",
+              "สไลด์ถาวรและแว่นขยายเก็บปะปนในถุงพลาสติก และรูปภาพแผนภูมิวางทับใต้หุ่นจำลอง"
+            ],
+            answer: 0,
+            explanation: "สไลด์ถาวรเก็บในกล่องมีช่องแยกหมวดระบุชื่อ/หมายเลขในที่แห้ง แว่นขยายใส่กล่องห้ามวางซ้อนกัน และรูปภาพ/แผนภูมิเก็บในตู้ลิ้นชักกว้างหรือแขวนโดยห้ามม้วน"
+          },
+          // ข้อ 23: โครงสร้างห้องปฏิบัติการชีวภาพ
+          {
+            prompt: "พื้นที่ใช้งานในห้องปฏิบัติการชีวภาพแบ่งออกเป็น 11 บริเวณ ข้อใดไม่ใช่บริเวณใช้งานในห้องปฏิบัติการชีวภาพ",
+            options: [
+              "พื้นที่หลอมโลหะหนักและเตาเผาขยะอุตสาหกรรม",
+              "ห้องมืดสำหรับควบคุมแสง สเปกตรัม และภาพ",
+              "ห้องเก็บวัสดุอุปกรณ์และเตรียมปฏิบัติการ",
+              "พื้นที่จัดนิทรรศการและป้ายนิเทศ"
+            ],
+            answer: 0,
+            explanation: "พื้นที่ใช้งาน 11 บริเวณ ได้แก่ ฟังบรรยาย/สาธิต, ค้นคว้าเอกสาร, ทดลองกลุ่ม/เดี่ยว, ทดลองโครงงาน, นิทรรศการ/ป้ายนิเทศ, โสตทัศนูปกรณ์, ห้องมืด, ห้องทำงานครู, ห้องเก็บวัสดุอุปกรณ์, แหล่งจ่ายไฟ/น้ำ/แก๊ส และทดลองพืชและสัตว์"
+          },
+          // ข้อ 24: กล้องจุลทรรศน์ — ประเภท ส่วนประกอบ และสูตรกำลังขยายรวม
+          {
+            prompt: "เมื่อใช้กล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป) ที่มีเลนส์ใกล้ตา 10x ร่วมกับเลนส์ใกล้วัตถุ 100x (ใช้น้ำมันอิมเมอร์ชัน) จะได้กำลังขยายรวมเท่าใด",
+            options: [
+              "1,000 เท่า",
+              "110 เท่า",
+              "400 เท่า",
+              "10,000 เท่า"
+            ],
+            answer: 0,
+            explanation: "สูตรกำลังขยายรวม = กำลังขยายเลนส์ใกล้ตา × กำลังขยายเลนส์ใกล้วัตถุ = 10x × 100x = 1,000 เท่า"
+          },
+          // ข้อ 25: กล้องจุลทรรศน์ — ขั้นตอนการใช้ ปุ่มปรับภาพ และข้อควรระวัง
+          {
+            prompt: "ข้อใดคือขั้นตอนการยกเคลื่อนย้ายและการจัดเก็บกล้องจุลทรรศน์แบบใช้แสง (Compound Light Microscope / คอม-พาวด์ ไลต์ ไม-โคร-สโคป) หลังใช้งานที่ถูกต้อง",
+            options: [
+              "ยกด้วยสองมือโดยจับที่แขนและรองที่ฐาน เช็ดเลนส์ด้วยกระดาษเช็ดเลนส์ (Lens Paper / เลนส์ เพ-เพอร์) และหมุนเลนส์ 4x เข้าแนวลำกล้อง",
+              "ยกด้วยมือเดียวที่ลำกล้อง เช็ดเลนส์ด้วยกระดาษทิชชู และหมุนเลนส์ 100x เข้าแนวลำกล้อง",
+              "ยกที่แท่นวางวัตถุ เช็ดเลนส์ด้วยผ้าชุบน้ำ และถอดเลนส์ใกล้วัตถุออกทุกครั้ง",
+              "ยกด้วยสองมือที่ปุ่มปรับภาพหยาบ และเปิดหลอดไฟทิ้งไว้ขณะเก็บเข้าตู้"
+            ],
+            answer: 0,
+            explanation: "ต้องถือกล้องจุลทรรศน์ด้วยสองมือโดยจับแขนและรองฐานทุกครั้ง เช็ดเลนส์ด้วยกระดาษเช็ดเลนส์ (Lens Paper / เลนส์ เพ-เพอร์) เท่านั้น และหมุนกลับเลนส์กำลังขยายต่ำสุด (4x) หลังใช้"
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       STATE MANAGEMENT (สถานะการทำข้อสอบ ไม่มีการจับเวลา)
+       ========================================================================== */
+    const THAI_LETTERS = ["ก", "ข", "ค", "ง"];
+
+    let examState = {
+      selectedSetId: 1,
+      currentIndex: 0,
+      answers: {},       // { questionIndex: optionIndex }
+      flagged: {},       // { questionIndex: true }
+      isSubmitted: false,
+      reviewFilter: "all"
+    };
+
+    function getSelectedSet() {
+      return EXAM_SETS.find(s => s.id === examState.selectedSetId) || EXAM_SETS[0];
+    }
+
+    /* ==========================================================================
+       VIEW SWITCHING
+       ========================================================================== */
+    function switchView(viewName) {
+      document.getElementById("lobbyView").classList.toggle("hidden", viewName !== "lobby");
+      document.getElementById("examView").classList.toggle("hidden", viewName !== "exam");
+      document.getElementById("resultView").classList.toggle("hidden", viewName !== "result");
+      document.getElementById("activeExamBar").classList.toggle("hidden", viewName !== "exam");
+    }
+
+    /* ==========================================================================
+       LOBBY RENDERING
+       ========================================================================== */
+    function renderLobby() {
+      const grid = document.getElementById("setSelectGrid");
+      grid.innerHTML = "";
+
+      EXAM_SETS.forEach(setObj => {
+        const isSelected = setObj.id === examState.selectedSetId;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `set-option-card ${isSelected ? "selected" : ""}`;
+        card.innerHTML = `
+          <span class="set-pill">${setObj.badge} • 25 ข้อ</span>
+          <h3 class="set-name">${setObj.title}</h3>
+          <p class="set-detail">${setObj.subtitle}</p>
+        `;
+        card.addEventListener("click", () => {
+          examState.selectedSetId = setObj.id;
+          renderLobby();
+        });
+        grid.appendChild(card);
+      });
+
+      document.getElementById("headerSubText").textContent = "เลือกชุดข้อสอบที่ต้องการเข้าทดสอบ (จำนวน 3 ชุด ชุดละ 25 ข้อ)";
+      switchView("lobby");
+    }
+
+    /* ==========================================================================
+       START EXAM
+       ========================================================================== */
+    function startExam(setId) {
+      if (setId) {
+        examState.selectedSetId = setId;
+      }
+      examState.currentIndex = 0;
+      examState.answers = {};
+      examState.flagged = {};
+      examState.isSubmitted = false;
+      examState.reviewFilter = "all";
+
+      const currentSet = getSelectedSet();
+      document.getElementById("headerSubText").textContent = `${currentSet.title} (${currentSet.subtitle})`;
+
+      switchView("exam");
+      renderExamWorkspace();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ==========================================================================
+       ACTIVE EXAM WORKSPACE RENDERING
+       ========================================================================== */
+    function renderExamWorkspace() {
+      const setObj = getSelectedSet();
+      const idx = examState.currentIndex;
+      const qObj = setObj.questions[idx];
+      const total = setObj.questions.length;
+
+      // ป้ายหมายเลขข้อ (ไม่แสดงชื่อหัวข้อใบ้คำตอบ)
+      document.getElementById("currentQBadge").textContent = `${setObj.badge} • ข้อที่ ${idx + 1} / ${total}`;
+
+      // ปุ่มปักธงทบทวน
+      const flagBtn = document.getElementById("flagBtn");
+      const isFlagged = !!examState.flagged[idx];
+      flagBtn.classList.toggle("flagged", isFlagged);
+      flagBtn.textContent = isFlagged ? "ปักธงทบทวนแล้ว" : "ปักธงทบทวน";
+
+      // โจทย์คำถาม
+      document.getElementById("questionPrompt").textContent = `${idx + 1}. ${qObj.prompt}`;
+
+      // ตัวเลือก ก ข ค ง
+      const choicesContainer = document.getElementById("choicesContainer");
+      choicesContainer.innerHTML = "";
+      const chosenOpt = examState.answers[idx];
+
+      qObj.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `choice-btn ${chosenOpt === optIdx ? "selected" : ""}`;
+        btn.innerHTML = `
+          <span class="choice-letter">${THAI_LETTERS[optIdx]}</span>
+          <span>${optText}</span>
+        `;
+        btn.addEventListener("click", () => {
+          examState.answers[idx] = optIdx;
+          renderExamWorkspace();
+        });
+        choicesContainer.appendChild(btn);
+      });
+
+      // ปุ่มย้อนกลับ / ข้อถัดไป
+      const prevBtn = document.getElementById("prevQBtn");
+      const nextBtn = document.getElementById("nextQBtn");
+      prevBtn.disabled = idx === 0;
+      prevBtn.style.opacity = idx === 0 ? "0.45" : "1";
+
+      if (idx === total - 1) {
+        nextBtn.textContent = "ตรวจทานก่อนส่งข้อสอบ";
+      } else {
+        nextBtn.textContent = "ข้อถัดไป →";
+      }
+
+      renderNavigatorPanel();
+    }
+
+    function renderNavigatorPanel() {
+      const setObj = getSelectedSet();
+      const navGrid = document.getElementById("navGrid");
+      navGrid.innerHTML = "";
+
+      let answeredCount = 0;
+      let flaggedCount = 0;
+
+      setObj.questions.forEach((_, i) => {
+        const hasAns = typeof examState.answers[i] === "number";
+        const hasFlag = !!examState.flagged[i];
+        if (hasAns) answeredCount++;
+        if (hasFlag) flaggedCount++;
+
+        const numBtn = document.createElement("button");
+        numBtn.type = "button";
+        numBtn.className = "nav-num-btn";
+        if (hasAns) numBtn.classList.add("answered");
+        if (hasFlag) numBtn.classList.add("flagged");
+        if (i === examState.currentIndex) numBtn.classList.add("current");
+        numBtn.textContent = i + 1;
+
+        numBtn.addEventListener("click", () => {
+          examState.currentIndex = i;
+          renderExamWorkspace();
+        });
+        navGrid.appendChild(numBtn);
+      });
+
+      const total = setObj.questions.length;
+      document.getElementById("topProgressPill").textContent = `ตอบแล้ว ${answeredCount} / ${total} ข้อ`;
+      document.getElementById("legendAnsweredText").textContent = `ตอบแล้ว (${answeredCount} ข้อ)`;
+      document.getElementById("legendUnansweredText").textContent = `ยังไม่ทำ (${total - answeredCount} ข้อ)`;
+      document.getElementById("legendFlaggedText").textContent = `ปักธงทบทวน (${flaggedCount} ข้อ)`;
+    }
+
+    /* ==========================================================================
+       SUBMIT & RESULT SCREEN RENDERING
+       ========================================================================== */
+    function openConfirmModal() {
+      const setObj = getSelectedSet();
+      const answeredCount = Object.keys(examState.answers).length;
+      const total = setObj.questions.length;
+      const modalText = document.getElementById("confirmModalText");
+
+      if (answeredCount < total) {
+        modalText.textContent = `คุณตอบคำถามไปแล้ว ${answeredCount} จาก ${total} ข้อ (ยังไม่ได้ตอบ ${total - answeredCount} ข้อ) ยืนยันที่จะส่งข้อสอบเลยหรือไม่?`;
+      } else {
+        modalText.textContent = `คุณตอบคำถามครบทั้ง ${total} ข้อแล้ว ยืนยันการส่งข้อสอบเพื่อตรวจคะแนนใช่หรือไม่?`;
+      }
+      document.getElementById("confirmModal").classList.add("open");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.remove("open");
+    }
+
+    function finalizeExam() {
+      closeConfirmModal();
+      examState.isSubmitted = true;
+
+      const setObj = getSelectedSet();
+      const total = setObj.questions.length;
+      let correctCount = 0;
+
+      setObj.questions.forEach((q, i) => {
+        if (examState.answers[i] === q.answer) {
+          correctCount++;
+        }
+      });
+
+      const wrongCount = total - correctCount;
+      const percent = Math.round((correctCount / total) * 100);
+      const nextSetId = setObj.id < 3 ? setObj.id + 1 : 1;
+
+      document.getElementById("headerSubText").textContent = `ผลการสอบ ${setObj.title}`;
+
+      const summaryCard = document.getElementById("scoreSummaryCard");
+      summaryCard.innerHTML = `
+        <div class="score-top-row">
+          <div>
+            <div style="font-size: 0.92rem; font-weight: 700; color: var(--text-muted);">
+              สรุปผลคะแนนการทำแบบทดสอบ (${setObj.badge})
+            </div>
+            <div class="score-big-number">${correctCount} / ${total} คะแนน (${percent}%)</div>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" id="retakeBtn">ทำชุดนี้อีกครั้ง</button>
+            <button type="button" class="btn btn-primary" id="nextSetBtn">ทำข้อสอบชุดที่ ${nextSetId}</button>
+            <button type="button" class="btn btn-secondary" id="backLobbyBtn">กลับหน้าเลือกชุดข้อสอบ</button>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">คะแนนรวม</div>
+            <div class="metric-val" style="color: var(--accent);">${correctCount} / ${total}</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">ตอบถูกต้อง</div>
+            <div class="metric-val" style="color: var(--correct-text);">${correctCount} ข้อ</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">ตอบผิด / ไม่ได้ตอบ</div>
+            <div class="metric-val" style="color: var(--wrong-text);">${wrongCount} ข้อ</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("retakeBtn").addEventListener("click", () => startExam(setObj.id));
+      document.getElementById("nextSetBtn").addEventListener("click", () => startExam(nextSetId));
+      document.getElementById("backLobbyBtn").addEventListener("click", () => renderLobby());
+
+      // อัปเดตตัวเลขบนปุ่มตัวกรอง
+      const filterBtns = document.querySelectorAll("#reviewFilterGroup .btn-filter");
+      filterBtns.forEach(btn => {
+        const f = btn.getAttribute("data-filter");
+        if (f === "all") btn.textContent = `ทั้งหมด (${total})`;
+        if (f === "correct") btn.textContent = `ตอบถูก (${correctCount})`;
+        if (f === "wrong") btn.textContent = `ตอบผิด / ไม่ได้ตอบ (${wrongCount})`;
+        btn.classList.toggle("active", f === examState.reviewFilter);
+      });
+
+      renderReviewList();
+      switchView("result");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderReviewList() {
+      const setObj = getSelectedSet();
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+
+      setObj.questions.forEach((q, i) => {
+        const userAns = examState.answers[i];
+        const hasAns = typeof userAns === "number";
+        const isCorrect = hasAns && userAns === q.answer;
+
+        if (examState.reviewFilter === "correct" && !isCorrect) return;
+        if (examState.reviewFilter === "wrong" && isCorrect) return;
+
+        const card = document.createElement("article");
+        card.className = "review-card";
+
+        let statusHtml = "";
+        if (isCorrect) {
+          statusHtml = `<span class="review-status correct">ถูกต้อง</span>`;
+        } else if (hasAns) {
+          statusHtml = `<span class="review-status wrong">ตอบผิด (คุณเลือกข้อ ${THAI_LETTERS[userAns]} • เฉลยข้อ ${THAI_LETTERS[q.answer]})</span>`;
+        } else {
+          statusHtml = `<span class="review-status wrong">ไม่ได้ตอบ (เฉลยข้อ ${THAI_LETTERS[q.answer]})</span>`;
+        }
+
+        const optsHtml = q.options.map((optText, optIdx) => {
+          let cls = "rev-opt";
+          if (optIdx === q.answer) {
+            cls += " correct-ans";
+          } else if (hasAns && optIdx === userAns && userAns !== q.answer) {
+            cls += " user-wrong";
+          }
+          return `
+            <div class="${cls}">
+              <strong>${THAI_LETTERS[optIdx]}.</strong>
+              <span>${optText}</span>
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="review-card-head">
+            <span style="font-weight: 700; color: var(--accent);">ข้อที่ ${i + 1}</span>
+            ${statusHtml}
+          </div>
+          <p style="font-weight: 600; font-size: 1.05rem; margin: 0 0 12px 0;">${q.prompt}</p>
+          <div class="review-options">${optsHtml}</div>
+          <div class="rev-explanation">
+            <strong>คำอธิบาย:</strong> ${q.explanation}
+          </div>
+        `;
+        reviewList.appendChild(card);
+      });
+
+      if (reviewList.children.length === 0) {
+        reviewList.innerHTML = `
+          <div class="review-card" style="text-align: center; color: var(--text-muted);">
+            ไม่มีรายการข้อสอบในหมวดตัวกรองที่เลือก
+          </div>
+        `;
+      }
+    }
+
+    /* ==========================================================================
+       EVENT BINDINGS
+       ========================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderLobby();
+
+      document.getElementById("startExamBtn").addEventListener("click", () => {
+        startExam(examState.selectedSetId);
+      });
+
+      document.getElementById("flagBtn").addEventListener("click", () => {
+        const idx = examState.currentIndex;
+        if (examState.flagged[idx]) {
+          delete examState.flagged[idx];
+        } else {
+          examState.flagged[idx] = true;
+        }
+        renderExamWorkspace();
+      });
+
+      document.getElementById("prevQBtn").addEventListener("click", () => {
+        if (examState.currentIndex > 0) {
+          examState.currentIndex--;
+          renderExamWorkspace();
+        }
+      });
+
+      document.getElementById("nextQBtn").addEventListener("click", () => {
+        const total = getSelectedSet().questions.length;
+        if (examState.currentIndex < total - 1) {
+          examState.currentIndex++;
+          renderExamWorkspace();
+        } else {
+          openConfirmModal();
+        }
+      });
+
+      document.getElementById("topSubmitBtn").addEventListener("click", openConfirmModal);
+      document.getElementById("sideSubmitBtn").addEventListener("click", openConfirmModal);
+      document.getElementById("cancelSubmitBtn").addEventListener("click", closeConfirmModal);
+      document.getElementById("confirmSubmitBtn").addEventListener("click", finalizeExam);
+
+      document.querySelectorAll("#reviewFilterGroup .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          examState.reviewFilter = btn.getAttribute("data-filter");
+          document.querySelectorAll("#reviewFilterGroup .btn-filter").forEach(b => {
+            b.classList.toggle("active", b === btn);
+          });
+          renderReviewList();
+        });
+      });
+    });
+  </script>
+</body>
+</html>
